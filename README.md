@@ -21,7 +21,7 @@
 > se va a ver y funcionar, y pueden cambiar mientras se diseña. Usan datos inventados. Todas las
 > decisiones, ideas y pendientes están en **[CONCEPTO.md](CONCEPTO.md)**.
 
-**En esta página:** [Qué es](#qué-es) · [Tres pantallas](#tres-pantallas-un-deslizamiento) ·
+**En esta página:** [Qué es](#qué-es) · [Tres pantallas](#tres-pantallas-un-deslizamiento) · [Reloj y clima](#reloj-y-clima) ·
 [Estilos](#estilos-circuito-arcano-y-rúnico) · [Fondos animados](#fondos-animados) ·
 [Wallpaper Engine](#wallpaper-engine-y-otros-fondos-animados) · [Claro y oscuro](#claro-oscuro-y-automático) ·
 [Íconos y reloj](#íconos-y-reloj-a-juego) · [Todas las apps](#todas-las-apps-y-buscar-en-todo) ·
@@ -39,17 +39,31 @@ tipografías quedan con la estética que elijas, y debajo sigue el Android de si
 actualizaciones, su seguridad y tus apps.
 
 Nació de algo simple. Al instalar Serie JB, Música JB y Reseñas JB, cada una queda suelta en la
-pantalla de inicio del celular, mezclada con todo lo demás. Launcher JB las junta en una
-**colección** con su propio lugar, y arma alrededor una pantalla de inicio pensada para el día a
-día: el reloj grande, el calendario a un deslizamiento, lo último que hiciste siempre a mano, y
-un **estilo visual completo**, que puede ser cibernético, mágico o nórdico.
+pantalla de inicio del celular, mezclada con todo lo demás, «medio feo, aburrido».
 
-|  | App de la colección | Qué hace en el launcher |
+**Launcher JB es la Serie JB convertida en pantalla de inicio.** Trae **todas las apps JB ya
+integradas de fábrica**, no solo las de trabajo: Trabajo, Gastos, Presupuestos, Calendario,
+Música y Reseñas. No hay que instalarlas aparte. Es como si la Serie JB tuviera su propio
+launcher hecho a medida.
+
+Por eso puede hacer cosas que un launcher común no puede: el **calendario ocupa una pantalla
+entera** (no es un widget, es el Calendario JB completo), el **Panel** de la izquierda muestra
+avisos de todas las apps JB, y todo comparte el mismo **estilo visual**, que puede ser
+cibernético, mágico o nórdico.
+
+**Minimalista por diseño:** el inicio arranca casi vacío. Tiene el reloj grande, el clima, una
+sola fila con las apps JB, el dock de cinco y la barra de búsqueda. Lo demás vive en el cajón de
+apps, y el fondo se ve.
+
+|  | Integrada de fábrica | Dónde aparece |
 |:---:|---|---|
-| <img src="docs/maquetas/recursos/logo.png" width="48"> | **Serie JB** (Trabajo · Gastos · Presupuestos · Calendario) | Ícono principal más un acceso directo a cada sección. Su Calendario ocupa una pantalla entera y sus datos alimentan el Panel y la búsqueda. |
-| <img src="docs/maquetas/recursos/musica.svg" width="48"> | **Música JB** | En el dock, y con el reproductor en el Panel (tema actual, pausa, siguiente). |
-| <img src="docs/maquetas/recursos/resenas.png" width="48"> | **Reseñas JB** | En la colección, y su último borrador en «Lo último que tocaste». |
-| <img src="docs/logo.png" width="48"> | **Las que vengan** | Cada app JB nueva ocupa un lugar libre en la colección («Próxima»). |
+| <img src="docs/maquetas/recursos/trabajo.png" width="44"> | **Trabajo** | Fila JB del inicio (con el globito de «Para revisar»), Panel y búsqueda. |
+| <img src="docs/maquetas/recursos/gastos.png" width="44"> | **Gastos** | Fila JB, Panel («Anotar gasto», resumen del mes). |
+| <img src="docs/maquetas/recursos/presupuestos.png" width="44"> | **Presupuestos** | Fila JB, Panel (seguimientos), búsqueda. |
+| <img src="docs/maquetas/recursos/calendario.png" width="44"> | **Calendario** | **La pantalla de la derecha, entera**, más el próximo evento debajo del reloj. |
+| <img src="docs/maquetas/recursos/musica.svg" width="44"> | **Música JB** | En el dock, y con el reproductor en el Panel. |
+| <img src="docs/maquetas/recursos/resenas.png" width="44"> | **Reseñas JB** | Fila JB y borradores en el Panel. |
+| <img src="docs/logo.png" width="44"> | **Las que vengan** | Cada app JB nueva se suma integrada (en la fila o en el cajón, a elección). |
 
 ## Tres pantallas, un deslizamiento
 
@@ -57,25 +71,35 @@ un **estilo visual completo**, que puede ser cibernético, mágico o nórdico.
 
 ### ⏺ Inicio, la del medio
 
-Es la primera que ves siempre. Arriba de todo, **el reloj grande** con el día, la fecha completa y
-dos datos chicos: **lo próximo de la agenda** y el clima. Debajo, mucho espacio para las apps:
+Es la primera que ves siempre, y es **minimalista**, como el inicio que ya usa Javier:
 
-- **Colección JB:** Serie JB y sus secciones, Música JB, Reseñas JB y los lugares libres para las
-  apps futuras. El globito naranja de Serie JB muestra lo que está **«Para revisar»**.
-- **Apps:** las que más usás de las demás, ordenadas a tu gusto.
-- **Dock fijo abajo:** teléfono, mensajes, Serie JB, Música JB y cámara.
+- **Arriba, el reloj grande y centrado** con el día y la fecha. Debajo, **el clima de CABA**
+  (temperatura, estado, máxima y mínima), **la próxima alarma** y **el próximo evento** del
+  Calendario JB.
+- **En el medio, aire:** se ve el fondo animado del estilo.
+- **Una sola fila con las apps JB:** Trabajo, Gastos, Presupuestos, Calendario y Reseñas. El
+  globito naranja de Trabajo muestra lo que está **«Para revisar»**.
+- **El dock de cinco**, en el orden de siempre: **WhatsApp · Música JB · Play Store · navegador
+  (Chrome u otro) · Mercado Pago**. Se puede cambiar.
+- **Abajo de todo, la barra de búsqueda de Google**, con dictado por voz y **Google Lens**.
+
+<sub>En las maquetas, las apps de otras marcas (WhatsApp, Play Store, Chrome, Mercado Pago, Google) se muestran con íconos genéricos: en la app se ven sus íconos reales, o con el marco del estilo.</sub>
 
 ### ⏵ Calendario, a la derecha
 
-Una **pantalla completa con el Calendario JB**, no un widget chiquito. Como el launcher es propio,
-el calendario puede vivir ahí entero: el mes con los puntos de colores (trabajos, cumpleaños,
+Donde otros launchers ponen un widget de calendario, acá está **una versión mejorada del widget
+que ocupa toda la pantalla**: el **Calendario JB completo**, integrado en el launcher. Ahí vive
+entero: el mes con los puntos de colores (trabajos, cumpleaños,
 recordatorios y feriados), **hoy marcado** y la lista de **lo próximo**. Tocar un día o un evento
 lo abre en Serie JB, y **«+ Evento»** agenda uno nuevo sin salir del inicio.
 
 ### ⏴ Panel JB, a la izquierda
 
-En muchos celulares, deslizar hacia la izquierda abre noticias y publicidad. En Launcher JB ahí
-está el **Panel JB**, con funciones de tus propias apps:
+En muchos launchers (Samsung, Google), deslizar hacia la izquierda abre noticias,
+recomendaciones y publicidad. En Launcher JB ahí está el **Panel JB**: la misma idea, pero **sin
+publicidad**, con cosas de tus propias apps. Tiene dos pestañas.
+
+**Hoy** muestra lo del día:
 
 - **Accesos rápidos:** *Nueva jornada*, *Anotar gasto*, *Nuevo presupuesto* y *Nuevo evento*, que
   abren Serie JB directo en esa pantalla.
@@ -85,6 +109,35 @@ está el **Panel JB**, con funciones de tus propias apps:
   y volvés justo ahí.
 - **Para revisar:** cobros sin anotar en Gastos y lo cobrado en el mes, igual que la pantalla
   general de Serie JB.
+
+**Para vos** son **avisos y sugerencias** que arman las apps JB, como un *feed* de noticias, pero tuyo:
+
+- «Mañana tenés 2 trabajos: revisá los materiales».
+- «Este presupuesto lleva 7 días sin respuesta: ¿hacer seguimiento?».
+- «El lunes es el cumpleaños de…».
+- «Gastaste 12 % menos que el mes pasado».
+- «Te quedó una reseña en borrador».
+
+<p align="center"><img src="docs/panel-para-vos.png" alt="Panel JB: pestañas Hoy y Para vos" width="100%"></p>
+
+## Reloj y clima
+
+<p align="center"><img src="docs/reloj-y-clima.png" alt="Ajustes del reloj y pronóstico del clima" width="100%"></p>
+
+El reloj del centro es el protagonista del inicio, como en el celular de Javier, pero con más datos
+y más opciones:
+
+- **Formato:** *centrado grande* (como ahora), *a la izquierda* (compacto) o *el del estilo* (esfera
+  de grimorio en Arcano, anillo de runas en Rúnico).
+- **Debajo del reloj** se elige qué mostrar:
+  - **el clima** (ciudad: CABA, Argentina; en °C; se actualiza cada hora);
+  - **la próxima alarma**;
+  - **el próximo evento**;
+  - los segundos, si se quieren.
+- **Tocar el reloj** abre las alarmas; **tocar el clima** abre el **pronóstico**: por hora, los
+  próximos días, humedad, viento e índice UV.
+- El clima necesita internet: se usaría un servicio gratuito y la ciudad elegida a mano, así **no
+  hace falta el permiso de ubicación**.
 
 ## Estilos: Circuito, Arcano y Rúnico
 
@@ -104,8 +157,8 @@ estilo tiene su versión clara y su versión oscura. Un estilo cambia a la vez:
 | Estilo | Oscuro | Claro | Tipografía | Íconos |
 |---|---|---|---|---|
 | **Circuito** · cibernético | Negro azulado, trazas de circuito con pulsos de luz | Blanco frío con trazas azules | Inter fina | Vidrio oscuro / blanco |
-| **Arcano** · círculos mágicos, grimorio | Violeta profundo, círculos de transmutación dorados que giran, polvo dorado | **Pergamino**, tinta sepia y renglones de grimorio | Cinzel y Cormorant (de libro antiguo) | Medallones redondos con filigrana dorada |
-| **Rúnico** · nórdico | Noche polar con **aurora boreal**, montañas y nieve que cae | **Escarcha**: cielo pálido, montañas nevadas | Cinzel (letras talladas) y runas del futhark | Piedra con escarcha y brillo turquesa |
+| **Arcano** · círculos mágicos, grimorio | Violeta profundo, **un círculo de transmutación grande** en el centro que gira, polvo dorado | **Pergamino** con un **círculo alquímico** en tinta sepia | Cinzel y Cormorant (de libro antiguo) | Medallones redondos con filigrana dorada |
+| **Rúnico** · nórdico | Noche polar con **aurora boreal**, nieve y un anillo que dice «noche · luna» en runas | **Escarcha**, con el anillo que dice «día · sol» | Cinzel (letras talladas) y runas del futhark | Piedra con escarcha y brillo turquesa |
 
 <table>
   <tr>
@@ -114,10 +167,51 @@ estilo tiene su versión clara y su versión oscura. Un estilo cambia a la vez:
   </tr>
 </table>
 
-En **Arcano**, los círculos combinan anillos con palabras latinas (*ignis, aqua, terra, aer, lux,
-umbra*), un heptagrama y un hexagrama que giran en sentidos opuestos, como un círculo de
-transmutación de grimorio europeo. En **Rúnico**, un anillo con **las 24 runas del futhark
-antiguo** asoma detrás de las montañas y se enciende runa por runa, como una ola de luz.
+### Arcano: un círculo grande, y otro para el modo claro
+
+<p align="center"><img src="docs/arcano-variantes.png" alt="Variantes del fondo Arcano" width="100%"></p>
+
+El fondo predeterminado de Arcano es **un solo círculo grande en el centro**, en el espacio libre
+del inicio. Tiene anillos con palabras latinas (*ignis, aqua, terra, aer, lux, umbra*), una estrella
+con orbes y un hexagrama que giran en sentidos opuestos, como un círculo de transmutación de
+grimorio europeo.
+
+En **modo claro** cambia a **otro estilo de círculo**: el **círculo alquímico**, en tinta sepia
+sobre pergamino. Lleva:
+
+- el lema *solve et coagula*;
+- el cuadrado de la materia;
+- los cuatro elementos (fuego, aire, agua y tierra);
+- siete planetas que orbitan.
+
+Las variantes se eligen en Ajustes:
+
+- **Círculo mayor** (oscuro, predeterminado);
+- **Círculo alquímico** (claro, predeterminado; también se puede usar en oscuro);
+- **Dos círculos**, la primera versión, que queda como opción.
+
+<p align="center"><img src="docs/arcano-deslizar.png" alt="El círculo cambia al deslizar entre pantallas" width="100%"></p>
+
+**Mientras deslizás**, el círculo gira con el dedo y su estrella se transforma: **pentagrama** en el
+Panel, **heptagrama** en el Inicio y **octagrama** en el Calendario. En el círculo alquímico cambia
+el centro: luna, sol o estrella.
+
+### Rúnico: runas que dicen algo
+
+<p align="center"><img src="docs/runas.png" alt="Las palabras del anillo rúnico, runa por runa" width="100%"></p>
+
+En **Rúnico**, el anillo de runas que gira **no es decoración al azar**. Escribe en **futhark
+antiguo** palabras **protogermánicas** que cambian con el tema:
+
+| Tema | Runas | Se lee | Significa |
+|---|---|---|---|
+| Claro (de día) | ᛞᚨᚷᚨᛉ · ᛊᛟᚹᛁᛚᛟ | *dagaz · sōwilō* | **día · sol** |
+| Oscuro (de noche) | ᚾᚨᚺᛏᛊ · ᛗᛖᚾᛟ | *nahts · mēnô* | **noche · luna** |
+
+*Dagaz* y *sōwilō* son además los nombres de las runas ᛞ y ᛊ. De *mēnô* (luna) viene la palabra
+«mes»: el mes era una luna. Junto al día de la semana aparece también la palabra del momento
+(ᛞᚨᚷᚨᛉ o ᚾᚨᚺᛏᛊ). Como variante queda la **fila completa del futhark**, en el orden en que la
+grabaron en la piedra de Kylver.
 
 Los estilos se eligen en **Ajustes → Estilo**, y la idea es que se puedan sumar más con el tiempo
 (ver ideas en [CONCEPTO.md](CONCEPTO.md#ideas-para-más-estilos)).
@@ -127,8 +221,12 @@ Los estilos se eligen en **Ajustes → Estilo**, y la idea es que se puedan suma
 <table>
   <tr>
     <td width="33%" align="center"><img src="docs/fondo-circuito.gif" alt="Fondo animado Circuito" width="100%"><br><sub><b>Circuito</b> · pulsos de luz que recorren las trazas</sub></td>
-    <td width="33%" align="center"><img src="docs/fondo-arcano.gif" alt="Fondo animado Arcano" width="100%"><br><sub><b>Arcano</b> · círculos que giran y polvo dorado que sube</sub></td>
-    <td width="33%" align="center"><img src="docs/fondo-runico.gif" alt="Fondo animado Rúnico" width="100%"><br><sub><b>Rúnico</b> · aurora que ondula, nieve y runas que se encienden</sub></td>
+    <td width="33%" align="center"><img src="docs/fondo-arcano.gif" alt="Fondo animado Arcano" width="100%"><br><sub><b>Arcano</b> · el círculo mayor gira y sube polvo dorado</sub></td>
+    <td width="33%" align="center"><img src="docs/fondo-runico.gif" alt="Fondo animado Rúnico" width="100%"><br><sub><b>Rúnico</b> · aurora, nieve y «noche · luna» en runas que giran</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/fondo-arcano-claro.gif" alt="Fondo animado Arcano claro" width="100%"><br><sub><b>Arcano claro</b> · círculo alquímico sobre pergamino</sub></td>
+    <td colspan="2"><sub>Cada estilo tiene su versión clara y su versión oscura, y en modo automático pasa de una a otra según la hora. El fondo se mueve suave a propósito, para que se vea sin distraer.</sub></td>
   </tr>
 </table>
 
@@ -184,9 +282,13 @@ números romanos dentro de un círculo mágico (Arcano) o **anillo de runas** (R
 
 - **Cajón de apps:** deslizando hacia arriba desde el inicio aparecen todas, en orden alfabético y
   con filtros (*JB*, *Trabajo*, *Comunicación*, *Dinero*, *Ocio*, *Herramientas*).
-- **Buscar en todo:** una sola búsqueda encuentra **apps, contactos y lo que guardaste en Serie
-  JB** (jornadas, presupuestos, eventos, cobros) y ofrece **acciones**: llamar, cómo llegar o hacer
-  un presupuesto nuevo para ese cliente.
+- **Buscar en todo:** una sola búsqueda encuentra **apps, contactos y lo que guardaste en las
+  apps JB** (jornadas, presupuestos, eventos, cobros) y ofrece **acciones**: llamar, cómo llegar o
+  hacer un presupuesto nuevo para ese cliente.
+- **La barra de Google** de abajo de todo sigue estando para buscar en internet, dictar y usar
+  **Lens**. Hay dos formas de tenerla:
+  1. **el widget original de Google**, alojado en el launcher (si el celular tiene la app de Google);
+  2. **una barra propia con el estilo**, que abre la búsqueda, el dictado y Lens de Google.
 
 ## Modo Obra
 
@@ -229,8 +331,19 @@ Lo único que cambia entre marcas es la **navegación**:
 - **En la mayoría** (Samsung, Motorola, Pixel…) los gestos funcionan normalmente.
 - **En Xiaomi (HyperOS)** los gestos de navegación están atados al launcher de fábrica: con
   cualquier otro launcher aparece la **barra de tres botones** (atrás, inicio, recientes), y la
-  pantalla de «recientes» sigue siendo la de Xiaomi. El launcher deja ese espacio libre para que
-  nada quede tapado.
+  pantalla de «recientes» sigue siendo la de Xiaomi.
+
+**El espacio de abajo nunca se rompe.** El launcher arma la parte inferior desde abajo hacia arriba,
+según lo que reserve el sistema en ese celular:
+
+1. la barra de navegación (gestos o tres botones);
+2. la barra de búsqueda;
+3. el dock;
+4. los puntitos de página;
+5. la fila JB.
+
+Así nada se pisa ni queda tapado, con gestos o con botones, en pantallas largas o cortas (ver la
+imagen de arriba: es el mismo inicio en las dos navegaciones).
 
 ## Lo que hay que saber
 
@@ -243,8 +356,9 @@ Lo único que cambia entre marcas es la **navegación**:
 
 ## Cómo se va a hacer
 
-1. **Primera versión:** las tres pantallas, el dock, el cajón de apps con búsqueda, la colección
-   JB, el tema claro / oscuro / automático y el estilo **Circuito**.
+1. **Primera versión:** el inicio minimalista con reloj y clima, el dock, la barra de búsqueda,
+   las tres pantallas (Panel, Inicio, Calendario completo), el cajón de apps, las apps JB
+   integradas, el tema claro / oscuro / automático y el estilo **Circuito**.
 2. **Estilos Arcano y Rúnico** con sus fondos animados, íconos, relojes y tipografías.
 3. **Fondos:** animados del estilo, fijos, foto propia y **el fondo del sistema** (Wallpaper Engine);
    fondo de bloqueo automático.

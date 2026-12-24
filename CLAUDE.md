@@ -1,8 +1,9 @@
 # Instrucciones para Claude (y cualquier IA) en este repositorio
 
-**Launcher JB** es una pantalla de inicio (launcher) para Android que diseña Javier Boccanera.
-Junta sus apps «JB» (Serie JB, Música JB, Reseñas JB…) y le da al celular estilos visuales
-completos (Circuito, Arcano, Rúnico), cada uno en claro y oscuro.
+**Launcher JB** es una pantalla de inicio (launcher) para Android que diseña Javier Boccanera:
+**la Serie JB hecha launcher**, con todas sus apps «JB» integradas de fábrica (Trabajo, Gastos,
+Presupuestos, Calendario, Música, Reseñas). Le da al celular estilos visuales completos
+(Circuito, Arcano, Rúnico), cada uno en claro y oscuro.
 
 ## Antes de hacer cualquier cosa
 
@@ -18,6 +19,13 @@ completos (Circuito, Arcano, Rúnico), cada uno en claro y oscuro.
   pida explícitamente.** Mientras tanto se trabaja sobre la página, las maquetas y CONCEPTO.md.
 - **Prioridad: la estética.** Nada de interfaces genéricas: cada estilo tiene que sentirse propio
   (paleta, tipografía, materiales, animación).
+- **Minimalismo:** el inicio arranca casi vacío (reloj centrado con clima, una fila JB, el dock de
+  cinco en el orden de Javier y la barra de Google abajo de todo). Respetá sus elecciones: dock =
+  WhatsApp · Música JB · Play Store · navegador · Mercado Pago.
+- **Nada de símbolos al azar:** las runas escriben palabras reales (ver CONCEPTO.md); los círculos
+  de Arcano siguen la tradición de la magia y la alquimia europeas.
+- **El espacio de abajo no se rompe nunca** (navegación → búsqueda → dock → puntitos → fila JB):
+  verificalo con gestos y con tres botones cada vez que cambie algo.
 - **Android en general**, no solo su Xiaomi: nada que dependa de una marca. Avisá siempre de los
   límites reales (gestos en HyperOS, bloqueo no reemplazable).
 - **Seguridad:** sin root, sin bloqueos falsos, permisos mínimos y explicados.
