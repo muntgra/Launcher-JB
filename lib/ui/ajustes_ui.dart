@@ -13,7 +13,6 @@
 import 'package:flutter/material.dart';
 
 import '../datos/ajustes.dart';
-import '../datos/apps.dart';
 import '../datos/jb.dart';
 import '../datos/sistema.dart';
 import '../estilo/fondos.dart';

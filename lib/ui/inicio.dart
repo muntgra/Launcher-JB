@@ -57,6 +57,7 @@ class PantallaInicio extends StatelessWidget {
               child: GridView.count(
                 crossAxisCount: 4,
                 shrinkWrap: true,
+                padding: EdgeInsets.zero,
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: 14,
                 childAspectRatio: a.nombres ? .82 : 1.1,

@@ -11,7 +11,6 @@
 //    desinstalar).
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -183,6 +182,7 @@ class AppConNombre extends StatelessWidget {
     return Semantics(
       button: true,
       label: app.nombre,
+      excludeSemantics: true,
       child: InkResponse(
         radius: tam * .8,
         onTap: () {
@@ -270,7 +270,8 @@ class TituloGrupo extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
       child: Row(children: [
         if (p.arcano) Text('✦  ', style: TextStyle(color: p.acento, fontSize: 10)),
-        if (p.runico) Text('ᛟ  ', style: TextStyle(fontFamily: 'Runic', color: p.acento, fontSize: 12)),
+        // (Rúnico: un separador «᛫», que es puntuación, no una runa suelta; ver CONCEPTO.md.)
+        if (p.runico) Text('᛫  ', style: TextStyle(fontFamily: 'Runic', color: p.acento, fontSize: 14)),
         Expanded(child: Text(texto.toUpperCase(), style: p.tituloGrupo)),
         ?derecha,
       ]),

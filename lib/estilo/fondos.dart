@@ -38,7 +38,7 @@ String varianteDe(Paleta p, String arcano, String runico) {
 }
 
 class FondoAnimado extends StatefulWidget {
-  const FondoAnimado({super.key, required this.paleta, required this.variante, required this.pagina, this.animado = true, this.vivo = false, this.sinCirculo = false, this.faseFija});
+  const FondoAnimado({super.key, required this.paleta, required this.variante, required this.pagina, this.animado = true, this.vivo = false, this.sinCirculo = false, this.atenuar = false, this.faseFija});
   final Paleta paleta;
   final String variante;
 
@@ -48,6 +48,10 @@ class FondoAnimado extends StatefulWidget {
 
   /// Con el reloj de agujas, el reloj ES el círculo: no se dibuja otro detrás.
   final bool sinCirculo;
+
+  /// Detrás de tarjetas o de apps puestas en el inicio, el círculo (o el anillo) va más tenue,
+  /// para que se lea lo de adelante.
+  final bool atenuar;
 
   /// Para las capturas de prueba: una fase fija.
   final double? faseFija;
@@ -117,19 +121,22 @@ class _FondoAnimadoState extends State<FondoAnimado> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) => RepaintBoundary(
         child: CustomPaint(
-          painter: PintorFondo(widget.paleta, widget.variante, widget.pagina, _fase, sinCirculo: widget.sinCirculo),
+          painter: PintorFondo(widget.paleta, widget.variante, widget.pagina, _fase, sinCirculo: widget.sinCirculo, atenuar: widget.atenuar),
           size: Size.infinite,
         ),
       );
 }
 
 class PintorFondo extends CustomPainter {
-  PintorFondo(this.p, this.variante, this.pagina, this.fase, {this.sinCirculo = false}) : super(repaint: fase);
+  PintorFondo(this.p, this.variante, this.pagina, this.fase, {this.sinCirculo = false, this.atenuar = false}) : super(repaint: fase);
   final Paleta p;
   final String variante;
   final int pagina;
   final ValueListenable<double> fase;
-  final bool sinCirculo;
+  final bool sinCirculo, atenuar;
+
+  /// El círculo va un poco más abajo que el centro (debajo del reloj, el clima y la alarma).
+  static const centroY = 545.0;
 
   @override
   void paint(Canvas c, Size s) {
@@ -145,7 +152,7 @@ class PintorFondo extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(PintorFondo o) => o.p != p || o.variante != variante || o.pagina != pagina || o.sinCirculo != sinCirculo || o.fase != fase;
+  bool shouldRepaint(PintorFondo o) => o.p != p || o.variante != variante || o.pagina != pagina || o.sinCirculo != sinCirculo || o.atenuar != atenuar || o.fase != fase;
 
   // ── CIRCUITO ─────────────────────────────────────────────────────────────────────────
   static const _pistas = [
@@ -229,9 +236,9 @@ class PintorFondo extends CustomPainter {
         _circuloMagico(c, g.pt(const Offset(318, 205)), 170 * g.e, linea, oro, t, puntas: 7, k: 4, op: .9);
         _circuloMagico(c, g.pt(const Offset(70, 790)), 120 * g.e, linea, oro, t, puntas: 7, k: 3, op: .6);
       } else if (variante == 'alquimico') {
-        _circuloAlquimico(c, g.pt(const Offset(206, 492)), 156 * g.e, linea, oro, t, op: .85);
+        _circuloAlquimico(c, g.pt(const Offset(206, centroY)), 156 * g.e, linea, oro, t, op: .85 * (atenuar ? .45 : 1));
       } else {
-        _circuloMagico(c, g.pt(const Offset(206, 492)), 160 * g.e, linea, oro, t, puntas: const [5, 7, 8][pagina.clamp(0, 2)], k: 4, op: .8);
+        _circuloMagico(c, g.pt(const Offset(206, centroY)), 160 * g.e, linea, oro, t, puntas: const [5, 7, 8][pagina.clamp(0, 2)], k: 4, op: .8 * (atenuar ? .45 : 1));
       }
     }
     _particulas(c, s, 34, o ? const Color(0xFFF5D27A) : const Color(0xFFB07A2A), true, 7, t, .8, 2.2, o ? .85 : .55, g);
@@ -418,11 +425,12 @@ class PintorFondo extends CustomPainter {
     if (!sinCirculo) {
       final color = o ? const Color(0xFF7FF5E3) : const Color(0xFF2F7E98);
       final brillo = o ? const Color(0xCC5EEAD4) : const Color(0x591F6F8B);
-      final cc = g.pt(const Offset(206, 495));
+      final cc = g.pt(const Offset(206, centroY + 3));
+      final at = atenuar ? .45 : 1.0;
       if (variante == 'futhark') {
-        anilloRunas(c, cc, 122 * g.e, color, brillo, futhark, 20 * g.e, .75, t);
+        anilloRunas(c, cc, 122 * g.e, color, brillo, futhark, 20 * g.e, .75 * at, t);
       } else {
-        anilloRunas(c, cc, 122 * g.e, color, brillo, o ? runasNoche : runasDia, 21 * g.e, .8, t);
+        anilloRunas(c, cc, 122 * g.e, color, brillo, o ? runasNoche : runasDia, 21 * g.e, .8 * at, t);
       }
     }
     final montes = o ? const [Color(0xFF0B1A21), Color(0xFF08141A)] : const [Color(0xFFC9DBE3), Color(0xFFB7CDD6)];
@@ -550,7 +558,7 @@ class PintorFondo extends CustomPainter {
             Offset(0, -r),
             tm * .55,
             Paint()
-              ..color = brillo.withValues(alpha: brillo.a * (luz - .6) * 1.2)
+              ..color = brillo.withValues(alpha: brillo.a * (luz - .6) * 1.2 * op)
               ..maskFilter = MaskFilter.blur(BlurStyle.normal, tm * .4));
       }
       tp.paint(c, Offset(-tp.width / 2, -r - tp.height / 2));

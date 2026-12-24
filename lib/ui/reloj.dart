@@ -15,7 +15,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../datos/apps.dart';
-import '../datos/clima.dart';
 import '../estilo/fondos.dart';
 import '../estilo/paletas.dart';
 import 'comunes.dart';

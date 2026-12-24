@@ -185,7 +185,7 @@ class _Mes extends StatelessWidget {
           );
         }),
     ];
-    return GridView.count(crossAxisCount: 7, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), childAspectRatio: 1.12, children: celdas);
+    return GridView.count(crossAxisCount: 7, shrinkWrap: true, padding: EdgeInsets.zero, physics: const NeverScrollableScrollPhysics(), childAspectRatio: 1.12, children: celdas);
   }
 }
 

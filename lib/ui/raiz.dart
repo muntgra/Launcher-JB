@@ -162,6 +162,7 @@ class _RaizState extends State<Raiz> with WidgetsBindingObserver {
                           animado: a.fondo == 'animado',
                           vivo: a.movimiento == 'vivo',
                           sinCirculo: cual == 'inicio' && a.reloj == 'agujas',
+                          atenuar: cual != 'inicio' || a.inicioApps.isNotEmpty,
                           faseFija: widget.faseFija,
                         );
                       },

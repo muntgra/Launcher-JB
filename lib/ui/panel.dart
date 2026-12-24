@@ -48,13 +48,14 @@ class PantallaPanel extends StatelessWidget {
         ),
         const TituloGrupo('Apps JB'),
         Vidrio(
-          padding: const EdgeInsets.fromLTRB(8, 16, 8, 10),
+          padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
           child: GridView.count(
             crossAxisCount: 4,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            childAspectRatio: .7,
+            padding: EdgeInsets.zero,
+            mainAxisSpacing: 12,
+            childAspectRatio: .8,
             children: [for (final a in appsJb) _TarjetaJb(a)],
           ),
         ),
@@ -95,6 +96,7 @@ class _TarjetaJb extends StatelessWidget {
     return Semantics(
       button: true,
       label: esta ? app.nombre : '${app.nombre}, no instalada',
+      excludeSemantics: true,
       child: InkResponse(
         radius: 44,
         onTap: () {

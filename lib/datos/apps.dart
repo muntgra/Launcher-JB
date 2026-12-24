@@ -8,7 +8,6 @@
 //  También sabe resolver las «claves especiales» del dock de fábrica (lib/datos/ajustes.dart).
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
