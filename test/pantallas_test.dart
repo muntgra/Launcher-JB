@@ -29,11 +29,11 @@ void main() {
     expect(find.text('Tema Inventado'), findsOneWidget);
     expect(find.text('2 de 3'), findsOneWidget); // ya pasó «Revisar medidor»
     expect(find.text('Cambio de tablero seccional'), findsOneWidget);
-    expect(find.text('Jornada del 22/12 · Trabajos Propios'), findsOneWidget);
-    expect(find.text('12 min'), findsOneWidget);
-    // (hasta arriba de todo, así no queda debajo de los puntitos de abajo)
+    // (hasta abajo de todo, donde está «Lo último que tocaste»)
     await t.drag(_lista(), const Offset(0, -900));
     await t.pumpAndSettle();
+    expect(find.text('Jornada del 22/12 · Trabajos Propios'), findsOneWidget);
+    expect(find.text('12 min'), findsOneWidget);
     await t.tap(find.text('Jornada del 22/12 · Trabajos Propios'));
     await t.pump();
     expect(s.abiertasCon.last.$1, 'com.boccanera.seriejb.Trabajo');
@@ -89,8 +89,7 @@ void main() {
 
   testWidgets('el dock se ve en el inicio y no en el Calendario', (t) async {
     await montar(t, pagina: 'calendario');
-    final op = t.widget<Opacity>(find.ancestor(of: find.byType(Dock), matching: find.byType(Opacity)).first);
-    expect(op.opacity, 0);
+    expect(find.byType(Dock), findsNothing);
   });
 
   testWidgets('si no es la pantalla de inicio: pide elegirlo una vez y deja un cartel', (t) async {
