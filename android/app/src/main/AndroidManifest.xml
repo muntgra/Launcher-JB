@@ -10,9 +10,9 @@
          · seriejb.permiso.RESUMEN: leer el resumen de SOLO LECTURA que comparte Serie JB (agenda,
            lo último que tocaste, avisos). Es de nivel FIRMA: Android lo da solo porque el launcher
            está firmado con la misma llave que Serie JB.
-         · «Acceso a notificaciones» (OyenteMusica, abajo): NO es un permiso que se pida al
-           instalar; lo prendés vos en los ajustes de Android, si querés la tarjeta «Ahora suena».
-           El launcher lo usa SOLO para saber qué está sonando y poder pausar o pasar de tema. -->
+         · «Ahora suena» NO pide ningún permiso: se conecta al servicio de música de Música JB y
+           Música JB Nube (MainActivity.kt). (El «Acceso a notificaciones» se sacó el 24/12/2026:
+           Play Protect bloquea instalar desde un APK las apps que lo declaran.) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
@@ -64,17 +64,6 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-        <!-- «Ahora suena»: Android solo deja ver qué está sonando a un «oyente de notificaciones»
-             que el usuario habilitó a mano. No lee ni guarda notificaciones. -->
-        <service
-            android:name=".OyenteMusica"
-            android:exported="true"
-            android:label="Launcher JB · Ahora suena"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

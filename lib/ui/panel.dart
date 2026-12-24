@@ -7,8 +7,8 @@
 //   · Tus apps JB: todas a mano (3 por fila). Las secciones de Serie JB abren directo su pantalla.
 //     La que no está instalada se ve apagada, con «No instalada»: tocarla explica qué es y ofrece
 //     «Descargar desde GitHub» (se prende sola al instalarse). Puntito ámbar: versión nueva.
-//   · Ahora suena: lo que está sonando (Música JB o cualquier reproductor), con sus botones. Sin
-//     el «Acceso a notificaciones», la tarjeta ofrece darlo.
+//   · Ahora suena: lo que está sonando en Música JB o Música JB Nube, con sus botones (sin pedir
+//     permisos: se conecta a su servicio de música; ver MainActivity.kt).
 //   · Hoy en la agenda: lo que queda de hoy, del Calendario JB («2 de 5» = quedan 2 de 5).
 //   · Lo último que tocaste: lo último editado en Trabajo, Presupuestos, Gastos y Calendario;
 //     tocar abre Serie JB justo ahí.
@@ -199,24 +199,13 @@ class _TarjetaMusicaState extends State<_TarjetaMusica> {
       builder: (c, _) {
         final m = lj.musica;
         _reloj(m.sonando);
-        if (!m.permiso) {
-          return Tarjeta(
-            titulo: 'Ahora suena',
-            icono: icono,
-            child: Row(children: [
-              Expanded(child: Text('Para ver acá lo que está sonando, dale a Launcher JB el «Acceso a notificaciones».', style: p.texto(13.5, color: p.suave, alto: 1.4))),
-              const SizedBox(width: 10),
-              BotonAcento('Permitir', chico: true, secundario: true, onTap: lj.sistema.permisoMusica),
-            ]),
-          );
-        }
         if (!m.hay) {
           final musica = lj.lanzador.porPaquete(musicaJb.paquete);
           return Tarjeta(
             titulo: 'Ahora suena',
             icono: icono,
             child: Row(children: [
-              Expanded(child: Text('No está sonando nada.', style: p.texto(14, color: p.suave))),
+              Expanded(child: Text('No está sonando nada en Música JB.', style: p.texto(14, color: p.suave))),
               if (musica != null) BotonAcento('Abrir Música JB', chico: true, secundario: true, onTap: () => lj.sistema.abrir(musica.paquete, actividad: musica.actividad)),
             ]),
           );

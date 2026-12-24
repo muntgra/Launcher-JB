@@ -407,3 +407,7 @@ miércoles 23 de diciembre, 9:40).
   - Al abrir, la ventanita de Android **«¿Usar Launcher JB como app de inicio?»** (RoleManager), y un
     cartel en el inicio mientras no lo sea. **El ícono «Launcher JB» abre los Ajustes.**
   - APK solo de 64 bits (la mitad de pesado; Play Protect lo analiza más rápido).
+- **24/12/2026 (tarde):** Play Protect **bloqueó la instalación** de la v1.0.8 («puede solicitar acceso a
+  datos sensibles»): bloquea los APK que declaran el «Acceso a notificaciones». Se sacó; «Ahora suena»
+  ahora se conecta al servicio de música de Música JB y Música JB Nube (MediaBrowser), sin permisos.
+  Por eso muestra solo lo de esos dos reproductores.

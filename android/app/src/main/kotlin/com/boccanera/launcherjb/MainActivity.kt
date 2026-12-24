@@ -19,7 +19,7 @@ import android.app.role.RoleManager
 import android.database.ContentObserver
 import android.media.MediaMetadata
 import android.media.session.MediaController
-import android.media.session.MediaSessionManager
+import android.media.browse.MediaBrowser
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
@@ -66,7 +66,12 @@ class MainActivity : FlutterActivity() {
 
     // ── RESUMEN DE SERIE JB y «AHORA SUENA» ─────────────────────────────────────────────
     private var observador: ContentObserver? = null
-    private var sesiones: MediaSessionManager.OnActiveSessionsChangedListener? = null
+    // «Ahora suena» SIN permisos especiales: el launcher se conecta al reproductor de Música JB y de
+    // Música JB Nube (su «MediaBrowserService», el mismo que usan los autos y los relojes) y desde ahí
+    // ve qué suena y lo controla. (Antes se usaba el «Acceso a notificaciones», pero Play Protect
+    // bloquea instalar desde un APK cualquier app que lo declare: 24/12/2026.)
+    private val navegadores = mutableMapOf<String, MediaBrowser>()
+    private val controladores = mutableMapOf<String, MediaController>()
     private var controlador: MediaController? = null
     private val callbackMusica = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) { eventos?.success("musica") }
@@ -128,10 +133,7 @@ class MainActivity : FlutterActivity() {
                     "resumen" -> hilo.execute { val r = leerResumen(); runOnUiThread { result.success(r) } }
                     "musica" -> result.success(musica())
                     "musicaAccion" -> result.success(musicaAccion(call.argument<String>("accion") ?: ""))
-                    "permisoMusica" -> result.success(
-                        (Build.VERSION.SDK_INT >= 30 && lanzar(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                            .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(this, OyenteMusica::class.java).flattenToString()))) ||
-                            lanzar(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
+                    "permisoMusica" -> result.success(false) // (ya no hace falta ningún permiso)
                     "widgetDisponible" -> result.success(proveedorCalendario() != null)
                     "widgetId" -> result.success(widgetListo())
                     "widgetPreparar" -> prepararWidget(result)
@@ -166,17 +168,14 @@ class MainActivity : FlutterActivity() {
     override fun onStart() {
         super.onStart()
         runCatching { widgetHost.startListening() }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // (el permiso de «Ahora suena» pudo haberse dado recién, en los ajustes de Android)
-        if (sesiones == null) escucharMusica()
+        if (eventos != null) escucharMusica()
     }
 
     override fun onStop() {
         super.onStop()
         runCatching { widgetHost.stopListening() }
+        // (con el launcher fuera de pantalla no se queda conectado al reproductor)
+        soltarMusica()
     }
 
     // Botón de inicio con el launcher ya abierto: volver a la pantalla del reloj.
@@ -241,40 +240,55 @@ class MainActivity : FlutterActivity() {
     }
 
     // ── AHORA SUENA ──────────────────────────────────────────────────────────────────────
-    private fun hayPermisoMusica(): Boolean {
-        val l = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
-        return l.split(":").any { ComponentName.unflattenFromString(it)?.packageName == packageName }
-    }
-
+    /// Se conecta a los reproductores JB instalados (los que tienen su servicio de música).
     private fun escucharMusica() {
-        if (sesiones != null || !hayPermisoMusica()) return
-        val msm = getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
-        val comp = ComponentName(this, OyenteMusica::class.java)
-        val l = MediaSessionManager.OnActiveSessionsChangedListener { lista ->
-            elegir(lista)
-            eventos?.success("musica")
-        }
-        try {
-            msm.addOnActiveSessionsChangedListener(l, comp)
-            sesiones = l
-            elegir(msm.getActiveSessions(comp))
-        } catch (e: SecurityException) {
-            sesiones = null
+        for (p in PAQUETES_MUSICA) {
+            if (navegadores.containsKey(p)) continue
+            val s = runCatching {
+                packageManager.queryIntentServices(Intent("android.media.browse.MediaBrowserService").setPackage(p), 0).firstOrNull()
+            }.getOrNull() ?: continue
+            val comp = ComponentName(s.serviceInfo.packageName, s.serviceInfo.name)
+            lateinit var nav: MediaBrowser
+            nav = MediaBrowser(this, comp, object : MediaBrowser.ConnectionCallback() {
+                override fun onConnected() {
+                    runCatching {
+                        val c = MediaController(this@MainActivity, nav.sessionToken)
+                        c.registerCallback(callbackMusica, Handler(Looper.getMainLooper()))
+                        controladores[p] = c
+                        elegir()
+                        eventos?.success("musica")
+                    }
+                }
+                override fun onConnectionFailed() { navegadores.remove(p) }
+                override fun onConnectionSuspended() {
+                    controladores.remove(p)?.unregisterCallback(callbackMusica)
+                    elegir()
+                    eventos?.success("musica")
+                }
+            }, null)
+            navegadores[p] = nav
+            runCatching { nav.connect() }.onFailure { navegadores.remove(p) }
         }
     }
 
-    /// La sesión que importa: la que está sonando; si ninguna, la primera (la más reciente).
-    private fun elegir(lista: List<MediaController>?) {
-        val c = lista?.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: lista?.firstOrNull()
-        if (c?.sessionToken == controlador?.sessionToken) return
-        controlador?.unregisterCallback(callbackMusica)
-        controlador = c
-        c?.registerCallback(callbackMusica, Handler(Looper.getMainLooper()))
+    private fun soltarMusica() {
+        controladores.values.forEach { runCatching { it.unregisterCallback(callbackMusica) } }
+        controladores.clear()
+        navegadores.values.forEach { runCatching { it.disconnect() } }
+        navegadores.clear()
+        controlador = null
+    }
+
+    /// El reproductor que importa: el que está sonando; si ninguno, el que tiene un tema cargado.
+    private fun elegir() {
+        val l = controladores.values
+        controlador = l.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?: l.firstOrNull { it.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) != null }
     }
 
     private fun musica(): Map<String, Any?> {
-        if (!hayPermisoMusica()) return mapOf("permiso" to false)
-        if (sesiones == null) escucharMusica()
+        if (navegadores.isEmpty()) escucharMusica()
+        elegir()
         val c = controlador ?: return mapOf("permiso" to true)
         val md = c.metadata
         val st = c.playbackState
@@ -318,8 +332,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         receptor?.let { runCatching { unregisterReceiver(it) } }
         observador?.let { runCatching { contentResolver.unregisterContentObserver(it) } }
-        sesiones?.let { runCatching { (getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager).removeOnActiveSessionsChangedListener(it) } }
-        controlador?.unregisterCallback(callbackMusica)
+        soltarMusica()
         hilo.shutdown()
         super.onDestroy()
     }
@@ -537,6 +550,7 @@ class MainActivity : FlutterActivity() {
         private const val PEDIR_WIDGET = 77
         private const val PAQUETE_SERIE = "com.boccanera.seriejb"
         private const val PEDIR_ROL = 78
+        private val PAQUETES_MUSICA = listOf("app.musica.reproductor", "app.musica.nube")
         private const val PERMISO_RESUMEN = "com.boccanera.seriejb.permiso.RESUMEN"
         private val URI_RESUMEN: Uri = Uri.parse("content://com.boccanera.seriejb.resumen/todo")
     }

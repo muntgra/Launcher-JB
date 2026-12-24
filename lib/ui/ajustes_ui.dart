@@ -209,9 +209,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
               padding: const EdgeInsets.fromLTRB(16, 8, 10, 12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _Fila('Tu agenda de Serie JB', _textoResumen(lj.resumen.estado), Icons.event_note_rounded, null),
-                _Fila('Ahora suena', lj.musica.permiso ? 'Con permiso: el Panel muestra lo que está sonando' : 'Falta el «Acceso a notificaciones» (solo para ver qué suena)',
-                    Icons.music_note_rounded, lj.musica.permiso ? null : lj.sistema.permisoMusica,
-                    accion: lj.musica.permiso ? null : 'Permitir'),
+                _Fila('Ahora suena', 'Lo que suena en Música JB y Música JB Nube, sin pedir permisos', Icons.music_note_rounded, null),
                 Interruptor('Avisar las versiones nuevas', a.avisarVersiones, (v) => a.avisarVersiones = v, detalle: 'Se fija en GitHub al abrir y cada 6 horas'),
                 for (final prod in productosJb) _FilaVersion(prod),
                 const SizedBox(height: 8),

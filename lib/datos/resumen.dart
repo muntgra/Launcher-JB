@@ -10,8 +10,9 @@
 //  [Resumen] lo lee al arrancar, cuando Serie JB avisa que cambió algo y al volver al launcher, y
 //  arma con él: la agenda de cada día, «Hoy y lo próximo», el próximo evento (debajo del reloj),
 //  «Lo último que tocaste» y los avisos de «Para vos».
-//  [AhoraSuena] pregunta qué está sonando (cualquier reproductor, Música JB incluida). Necesita el
-//  «Acceso a notificaciones» que el usuario da en los ajustes de Android (MainActivity.kt).
+//  [AhoraSuena] pregunta qué está sonando en Música JB o Música JB Nube. No pide permisos: el
+//  launcher se conecta a su servicio de música (MainActivity.kt). El «Acceso a notificaciones» se
+//  sacó el 24/12/2026 porque Play Protect bloquea instalar desde un APK las apps que lo declaran.
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 import 'dart:async';
 import 'dart:convert';
