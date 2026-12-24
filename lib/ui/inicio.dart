@@ -3,13 +3,12 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 //  INICIO LIBRE (pedido de Javier): de fábrica solo el reloj con el clima y, abajo, el dock.
 //  Las apps que él ponga a mano (mantener apretada una app → «Poner en el inicio») aparecen en una
-//  grilla de 4 justo encima de los puntitos.
+//  grilla de 4 justo encima del dock.
 //
 //  LA FRANJA DE ABAJO es fija para las tres pantallas y NUNCA se rompe; de abajo hacia arriba:
 //    barra de navegación de Android (gestos o tres botones: se respeta su alto real)
 //    → barra de búsqueda (solo si está prendida)
 //    → dock de cinco, SIN rectángulo detrás
-//    → puntitos de las pantallas
 //    → (en el inicio) las apps puestas a mano.
 //  [alturaFranja] dice cuánto ocupa, para que ninguna pantalla quede tapada.
 // ═══════════════════════════════════════════════════════════════════════════════════════════
@@ -20,11 +19,11 @@ import '../datos/sistema.dart';
 import 'comunes.dart';
 import 'reloj.dart';
 
-const _altoDock = 58.0, _altoBusqueda = 50.0, _altoPuntos = 22.0;
+const _altoDock = 58.0, _altoBusqueda = 50.0;
 
 /// Alto total de la franja de abajo (sin contar la barra de Android).
-double alturaFranja(bool dock, bool busqueda, bool puntos) =>
-    12 + (busqueda ? _altoBusqueda + 12 : 0) + (dock ? _altoDock + 10 : 0) + (puntos ? _altoPuntos : 0);
+double alturaFranja(BuildContext c, bool dock, bool busqueda) =>
+    12 + (busqueda ? _altoBusqueda + (dock ? 12 : 0) : 0) + (dock ? esc(c, _altoDock) : 0) + 8;
 
 class PantallaInicio extends StatelessWidget {
   const PantallaInicio({super.key, required this.abajo, required this.alarma, this.faseFija, this.noEsInicio = false, this.elegirInicio});
@@ -67,7 +66,24 @@ class PantallaInicio extends StatelessWidget {
                 ),
               ),
             ),
-          SizedBox(height: (caja.maxHeight * (noEsInicio ? .04 : .085)).clamp(16, 90)),
+          if (!a.ayudaVista)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+              child: Vidrio(
+                radio: 18,
+                padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+                child: Row(children: [
+                  Icon(Icons.tune_rounded, color: p.acento, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text('Ajustes: mantené apretado el fondo, tocá el engranaje del Panel (a la izquierda) o el ícono «Launcher JB» entre tus apps. Desde ahí también se desinstala.',
+                        style: p.texto(12.5, peso: FontWeight.w600, alto: 1.3)),
+                  ),
+                  IconButton(onPressed: () => a.ayudaVista = true, tooltip: 'Entendido', icon: Icon(Icons.close_rounded, color: p.tenue, size: 20)),
+                ]),
+              ),
+            ),
+          SizedBox(height: (caja.maxHeight * (noEsInicio || !a.ayudaVista ? .04 : .085)).clamp(16, 90)),
           if (a.reloj != 'apagado')
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -87,7 +103,7 @@ class PantallaInicio extends StatelessWidget {
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: 14,
                 childAspectRatio: a.nombres ? .82 : 1.1,
-                children: [for (final app in puestas) Center(child: AppConNombre(app, nombre: a.nombres))],
+                children: [for (final app in puestas) Center(child: AppConNombre(app, tam: esc(context, 50), nombre: a.nombres))],
               ),
             ),
         ]);
@@ -96,14 +112,14 @@ class PantallaInicio extends StatelessWidget {
   }
 }
 
-/// La franja fija de abajo: búsqueda (si está), dock y puntitos.
+/// La franja fija de abajo: dock y búsqueda (si está).
 class FranjaAbajo extends StatelessWidget {
   const FranjaAbajo({super.key, required this.pagina, required this.paginas, required this.irA, required this.inicio});
   final double pagina;
   final int paginas;
 
   /// Qué número de pantalla es el inicio: el dock y la búsqueda solo se ven ahí (en el Panel y el
-  /// Calendario se desvanecen y los puntitos bajan a su lugar, como en las maquetas).
+  /// Calendario se desvanecen, como en las maquetas).
   final int inicio;
   final ValueChanged<int> irA;
 
@@ -113,59 +129,23 @@ class FranjaAbajo extends StatelessWidget {
     final a = lj.ajustes;
     final nav = MediaQuery.viewPaddingOf(context).bottom;
     final cerca = (1 - (pagina - inicio).abs()).clamp(0.0, 1.0);
-    final resto = (a.dock ? _altoDock + 10 : 0) + (a.busqueda ? _altoBusqueda + 12 : 0);
+    // (Sin puntitos de pantallas: Javier los sacó porque quedaban encima del texto del Panel y del
+    //  Calendario. En esas pantallas el dock se desvanece y no queda nada abajo.)
+    if (cerca == 0 || (!a.dock && !a.busqueda)) return const SizedBox.shrink();
     return Padding(
       padding: EdgeInsets.only(bottom: nav + 12),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (paginas > 1)
-          Transform.translate(
-            offset: Offset(0, resto * (1 - cerca)),
-            child: SizedBox(height: _altoPuntos, child: _Puntos(pagina: pagina, n: paginas, irA: irA)),
-          ),
-        IgnorePointer(
-          ignoring: cerca < .5,
-          child: Opacity(
-            opacity: Curves.easeIn.transform(cerca),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              if (a.dock) ...[const SizedBox(height: 10), const SizedBox(height: _altoDock, child: Dock())],
-              if (a.busqueda) ...[const SizedBox(height: 12), const SizedBox(height: _altoBusqueda, child: BarraBusqueda())],
-            ]),
-          ),
+      child: IgnorePointer(
+        ignoring: cerca < .5,
+        child: Opacity(
+          opacity: Curves.easeIn.transform(cerca),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (a.dock) SizedBox(height: esc(context, _altoDock), child: const Dock()),
+            if (a.dock && a.busqueda) const SizedBox(height: 12),
+            if (a.busqueda) const SizedBox(height: _altoBusqueda, child: BarraBusqueda()),
+          ]),
         ),
-      ]),
+      ),
     );
-  }
-}
-
-class _Puntos extends StatelessWidget {
-  const _Puntos({required this.pagina, required this.n, required this.irA});
-  final double pagina;
-  final int n;
-  final ValueChanged<int> irA;
-  @override
-  Widget build(BuildContext context) {
-    final p = Lj.of(context).paleta;
-    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-      for (var i = 0; i < n; i++)
-        GestureDetector(
-          onTap: () => irA(i),
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
-            child: Builder(builder: (c) {
-              final cerca = (1 - (pagina - i).abs()).clamp(0.0, 1.0);
-              return Container(
-                width: 6 + 12 * cerca,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: Color.lerp(p.tenue.withValues(alpha: .5), p.fuerte, cerca),
-                  borderRadius: BorderRadius.circular(p.runico ? 1 : 3),
-                ),
-              );
-            }),
-          ),
-        ),
-    ]);
   }
 }
 
@@ -179,7 +159,8 @@ class Dock extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-        for (final AppInfo? app in apps) SizedBox(width: 58, height: 58, child: app == null ? null : Center(child: AppConNombre(app, tam: 54, nombre: false))),
+        for (final AppInfo? app in apps)
+          SizedBox(width: esc(context, 58), height: esc(context, 58), child: app == null ? null : Center(child: AppConNombre(app, tam: esc(context, 48), nombre: false))),
       ]),
     );
   }

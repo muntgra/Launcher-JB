@@ -8,10 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'ayuda.dart';
 
 Future<(Ajustes, SistemaFalso)> montar(WidgetTester t,
-    {Map<String, Object> ajustes = const {}, SistemaFalso? sistema, String? pagina, bool botones = false, DateTime Function()? reloj}) async {
+    {Map<String, Object> ajustes = const {}, SistemaFalso? sistema, String? pagina, bool botones = true, bool ancho = false, DateTime Function()? reloj}) async {
   await cargarFuentes();
-  pantallaCelular(t, botones: botones);
-  SharedPreferences.setMockInitialValues(ajustes);
+  pantallaCelular(t, botones: botones, ancho: ancho);
+  // (el cartelito de ayuda de los Ajustes, cerrado, salvo que la prueba diga otra cosa)
+  SharedPreferences.setMockInitialValues({'ayuda.vista': true, ...ajustes});
   final a = await Ajustes.cargar();
   final s = sistema ?? SistemaFalso();
   await t.pumpWidget(LauncherJb(ajustes: a, sistema: s, cliente: internetFalso(), reloj: reloj ?? horaFija, faseFija: .15, paginaInicial: pagina));

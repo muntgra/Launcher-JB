@@ -120,6 +120,9 @@ class _LauncherJbState extends State<LauncherJb> {
             debugShowCheckedModeBanner: false,
             theme: p.tema,
             color: Colors.transparent,
+            // El diseño aguanta letra un poco más grande o más chica; más allá, se rompe (los
+            // launchers suelen limitarlo igual).
+            builder: (c, hijo) => MediaQuery.withClampedTextScaling(minScaleFactor: .9, maxScaleFactor: 1.1, child: hijo!),
             home: Raiz(faseFija: widget.faseFija, paginaInicial: widget.paginaInicial),
           ),
         );

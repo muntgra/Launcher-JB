@@ -96,9 +96,9 @@ class _FondoAnimadoState extends State<FondoAnimado> with SingleTickerProviderSt
   void _tic(Duration d) {
     final dt = (d - _ultimo).inMicroseconds / 1e6;
     _ultimo = d;
-    // A unos 30 cuadros por segundo alcanza para movimientos tan lentos (la mitad de trabajo).
+    // A unos 24 cuadros por segundo alcanza para movimientos tan lentos (la mitad de trabajo).
     _acum = (_acum + dt / _ciclo) % 1;
-    if ((_acum - _fase.value).abs() * _ciclo > 1 / 30 || _acum < _fase.value) _fase.value = _acum;
+    if ((_acum - _fase.value).abs() * _ciclo > 1 / 24 || _acum < _fase.value) _fase.value = _acum;
   }
 
   @override
@@ -164,6 +164,9 @@ class PintorFondo extends CustomPainter {
     [Offset(200, 915), Offset(200, 840), Offset(170, 810)],
     [Offset(370, 915), Offset(370, 760), Offset(330, 720), Offset(330, 560)],
   ];
+  static Size? _tamPistas;
+  static List<Path> _caminos = const [];
+  static List<ui.PathMetric> _medidas = const [];
   static const _nodos = [Offset(150, 170), Offset(300, 130), Offset(100, 460), Offset(300, 90), Offset(120, 740), Offset(180, 660), Offset(330, 720), Offset(260, 430)];
 
   void _circuito(Canvas c, Size s, _Geo g, double t) {
@@ -186,13 +189,19 @@ class PintorFondo extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5
       ..strokeCap = StrokeCap.round
-      ..color = col.withValues(alpha: .7)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+      // (RENDIMIENTO: el halo es un trazo ancho y tenue, sin desenfoque)
+      ..color = col.withValues(alpha: .22);
+    // Las pistas y sus medidas se calculan una sola vez por tamaño de pantalla.
+    if (_tamPistas != s) {
+      _tamPistas = s;
+      _caminos = [for (final l in _pistas) Path()..addPolygon([for (final q in l) g.pt(q)], false)];
+      _medidas = [for (final c in _caminos) c.computeMetrics().first];
+    }
     for (var i = 0; i < _pistas.length; i++) {
-      final camino = Path()..addPolygon([for (final q in _pistas[i]) g.pt(q)], false);
+      final camino = _caminos[i];
       c.drawPath(camino, traza);
       // El pulso: un tramo del 7 % del recorrido que avanza una vuelta por ciclo.
-      final m = camino.computeMetrics().first;
+      final m = _medidas[i];
       final ini = ((t + i / _pistas.length) % 1) * m.length, fin = ini + m.length * .07;
       final tramo = m.extractPath(ini, math.min(fin, m.length));
       c.drawPath(tramo, halo);
@@ -271,12 +280,12 @@ class PintorFondo extends CustomPainter {
       ..color = oro.withValues(alpha: op);
     final relleno = Paint()..color = oro.withValues(alpha: op);
     if (p.oscuro) {
-      // El brillo dorado de las maquetas (drop-shadow): una pasada borrosa debajo de los anillos.
+      // El brillo dorado de las maquetas: un trazo ancho y tenue debajo de los anillos (sin
+      // desenfoque, que en un celular común traba).
       final halo = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = const Color(0x8CE9C46A).withValues(alpha: .35 * op)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+        ..strokeWidth = 7
+        ..color = const Color(0xFFE9C46A).withValues(alpha: .07 * op);
       c.drawCircle(cc, r, halo);
       c.drawCircle(cc, r * .79, halo);
     }
@@ -558,8 +567,7 @@ class PintorFondo extends CustomPainter {
             Offset(0, -r),
             tm * .55,
             Paint()
-              ..color = brillo.withValues(alpha: brillo.a * (luz - .6) * 1.2 * op)
-              ..maskFilter = MaskFilter.blur(BlurStyle.normal, tm * .4));
+              ..color = brillo.withValues(alpha: brillo.a * (luz - .6) * .6 * op));
       }
       tp.paint(c, Offset(-tp.width / 2, -r - tp.height / 2));
       c.restore();

@@ -8,7 +8,7 @@
 //     La que no está instalada se ve apagada, con «No instalada»: tocarla explica qué es y ofrece
 //     «Descargar desde GitHub» (se prende sola al instalarse). Puntito ámbar: versión nueva.
 //   · Ahora suena: lo que está sonando en Música JB o Música JB Nube, con sus botones (sin pedir
-//     permisos: se conecta a su servicio de música; ver MainActivity.kt).
+//     permisos: esas apps le avisan al launcher; ver ReceptorMusica.kt).
 //   · Hoy en la agenda: lo que queda de hoy, del Calendario JB («2 de 5» = quedan 2 de 5).
 //   · Lo último que tocaste: lo último editado en Trabajo, Presupuestos, Gastos y Calendario;
 //     tocar abre Serie JB justo ahí.
@@ -28,9 +28,9 @@ import '../datos/resumen.dart';
 import 'comunes.dart';
 
 class PantallaPanel extends StatelessWidget {
-  const PantallaPanel({super.key, required this.abajo, required this.abrirCajon});
+  const PantallaPanel({super.key, required this.abajo, required this.abrirCajon, required this.abrirAjustes});
   final double abajo;
-  final VoidCallback abrirCajon;
+  final VoidCallback abrirCajon, abrirAjustes;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +48,7 @@ class PantallaPanel extends StatelessWidget {
             lj.ajustes.pestanaPanel = clave;
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
             child: Text(texto, style: sub.copyWith(color: pestana == clave ? p.acento : p.suave, fontWeight: pestana == clave ? FontWeight.w700 : null)),
           ),
         );
@@ -73,7 +73,13 @@ class PantallaPanel extends StatelessWidget {
         Material(
           color: p.card,
           shape: CircleBorder(side: BorderSide(color: p.borde)),
-          child: IconButton(onPressed: abrirCajon, tooltip: 'Buscar', icon: Icon(Icons.search_rounded, color: p.fuerte)),
+          child: IconButton(onPressed: abrirCajon, tooltip: 'Buscar una app', icon: Icon(Icons.search_rounded, color: p.fuerte)),
+        ),
+        const SizedBox(width: 8),
+        Material(
+          color: p.card,
+          shape: CircleBorder(side: BorderSide(color: p.borde)),
+          child: IconButton(onPressed: abrirAjustes, tooltip: 'Ajustes del launcher', icon: Icon(Icons.tune_rounded, color: p.fuerte)),
         ),
       ]),
     );
@@ -149,7 +155,7 @@ class _TarjetaJb extends StatelessWidget {
             : null,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Stack(clipBehavior: Clip.none, children: [
-            IconoJb(app, tam: 52, apagado: !esta),
+            IconoJb(app, tam: esc(context, 46), apagado: !esta),
             if (nueva) Positioned(top: -3, right: -3, child: PuntoNovedad(p)),
           ]),
           const SizedBox(height: 7),
@@ -343,7 +349,7 @@ class _LoUltimo extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(children: [
-                IconoJb(jbPorId(u.app), tam: 38),
+                IconoJb(jbPorId(u.app), tam: 34),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

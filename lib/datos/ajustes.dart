@@ -82,6 +82,10 @@ class Ajustes extends ChangeNotifier {
   bool get inicioPedido => _b('inicio.pedido', false);
   set inicioPedido(bool v) => _ponB('inicio.pedido', v);
 
+  /// Ya se cerró el cartelito que explica dónde están los Ajustes.
+  bool get ayudaVista => _b('ayuda.vista', false);
+  set ayudaVista(bool v) => _ponB('ayuda.vista', v);
+
   /// El Panel JB abre en «Hoy» ('hoy') o en «Para vos» ('paravos').
   String get pestanaPanel => _s('panel.pestana', 'hoy');
   set pestanaPanel(String v) => _ponS('panel.pestana', v);

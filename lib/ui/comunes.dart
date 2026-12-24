@@ -11,7 +11,6 @@
 //    desinstalar).
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -87,15 +86,31 @@ class IconoJb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Lj.of(context).paleta;
-    Widget img = Image.asset(app.imagen, width: tam, height: tam, filterQuality: FilterQuality.medium);
-    final f = filtroJb(p);
-    if (f != null) img = ColorFiltered(colorFilter: f, child: img);
-    if (apagado) img = ColorFiltered(colorFilter: ColorFilter.matrix(giroDeMatiz(0, 0)), child: Opacity(opacity: .55, child: img));
+    // RENDIMIENTO: el tono de cada estilo ya viene pintado en el archivo (assets/apps/arcano/…,
+    // assets/apps/runico/…; los genera docs/maquetas/iconos_estilo.py), y «apagado» se pinta con
+    // el propio Image (gris + transparencia): ninguna capa extra por ícono.
+    final ruta = p.circuito ? app.imagen : app.imagen.replaceFirst('assets/apps/', 'assets/apps/${p.estilo}/');
+    final px = (tam * MediaQuery.devicePixelRatioOf(context)).round();
     return Container(
       width: tam,
       height: tam,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(tam * .27), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: apagado ? .1 : .28), blurRadius: 16, offset: const Offset(0, 6))]),
-      child: ClipRRect(borderRadius: BorderRadius.circular(tam * .27), child: img),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(tam * .27),
+        boxShadow: [if (!apagado) BoxShadow(color: Colors.black.withValues(alpha: p.oscuro ? .3 : .14), blurRadius: 8, offset: const Offset(0, 3))],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(tam * .27),
+        child: Image.asset(
+          ruta,
+          width: tam,
+          height: tam,
+          cacheWidth: px,
+          filterQuality: FilterQuality.medium,
+          color: apagado ? const Color(0xFF808080) : null,
+          colorBlendMode: apagado ? BlendMode.saturation : null,
+          opacity: apagado ? const AlwaysStoppedAnimation(.5) : null,
+        ),
+      ),
     );
   }
 }
@@ -165,7 +180,7 @@ class IconoApp extends StatelessWidget {
           foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(r), border: Border.all(color: p.arcano ? p.icoBorde : p.icoBorde.withValues(alpha: p.icoBorde.a * .7), width: p.arcano ? 1.6 : 1)),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(r),
-            child: Image.memory(b, width: tam, height: tam, fit: BoxFit.cover, gaplessPlayback: true, filterQuality: FilterQuality.medium),
+            child: Image.memory(b, width: tam, height: tam, cacheWidth: (tam * MediaQuery.devicePixelRatioOf(c)).round(), fit: BoxFit.cover, gaplessPlayback: true, filterQuality: FilterQuality.medium),
           ),
         );
       },
@@ -236,6 +251,10 @@ class PuntoNovedad extends StatelessWidget {
       );
 }
 
+/// Achica las medidas en celulares angostos: todo se diseñó sobre 412 de ancho, y por ejemplo el
+/// Redmi 14C mide 360 (sin esto, íconos y reloj se ven grandes).
+double esc(BuildContext c, double v) => v * (MediaQuery.sizeOf(c).width / 412).clamp(.8, 1.0);
+
 /// La tarjeta translúcida de los estilos (vidrio esmerilado en Circuito y Rúnico, terciopelo con
 /// filete dorado en Arcano).
 class Vidrio extends StatelessWidget {
@@ -256,14 +275,17 @@ class Vidrio extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: r,
         // «Sólido» (hojas de abajo, listas largas): casi opaco, para que no se mezcle con lo de atrás.
-        color: solido ? p.cardS.withValues(alpha: .98) : p.card,
+        // RENDIMIENTO: sin desenfoque (en un celular común, desenfocar cada tarjeta encima de un fondo
+        // que se mueve es lo que más traba). En su lugar, la tarjeta es un poco más opaca.
+        color: solido ? p.cardS.withValues(alpha: .98) : p.card.withValues(alpha: p.card.a < .86 ? .86 : p.card.a),
         border: Border.all(color: p.borde),
-        gradient: p.arcano && p.oscuro && !solido ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.card, const Color(0x9E120A22)]) : null,
+        gradient: p.arcano && p.oscuro && !solido
+            ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.card.withValues(alpha: .88), const Color(0xDB120A22)])
+            : null,
       ),
       child: child,
     );
-    if (solido) return caja;
-    return ClipRRect(borderRadius: r, child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18), child: caja));
+    return caja;
   }
 }
 

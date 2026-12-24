@@ -98,4 +98,14 @@ void main() {
     await montar(t, ajustes: {'estilo': 'runico', 'tema': 'claro'}, pagina: 'calendario', sistema: SistemaFalso(conSerie: false, conPermisoMusica: false));
     await foto(t, 'runico_claro_calendario_sin_serie');
   });
+
+  testWidgets('cartelito de ayuda de los Ajustes', (t) async {
+    await montar(t, ajustes: {'estilo': 'runico', 'tema': 'oscuro', 'ayuda.vista': false});
+    await foto(t, 'runico_ayuda_ajustes');
+  });
+
+  testWidgets('panel en una pantalla de 412 (la de las maquetas), con gestos', (t) async {
+    await montar(t, ajustes: {'estilo': 'circuito', 'tema': 'oscuro'}, pagina: 'panel', ancho: true, botones: false);
+    await foto(t, 'circuito_oscuro_panel_412');
+  });
 }

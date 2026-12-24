@@ -103,7 +103,20 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
               Text(p.circuito ? 'Ajustes' : 'AJUSTES',
                   style: p.circuito ? p.texto(26, peso: FontWeight.w300) : TextStyle(fontFamily: 'Cinzel', fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: 3, color: p.fuerte)),
             ]),
-            if (_esInicio == false) ...[const SizedBox(height: 8), _AvisoInicio(alTocar: _elegirInicio)],
+            // Lo más buscado, arriba de todo: elegirlo, volver al de antes y desinstalarlo.
+            const TituloGrupo('Launcher JB'),
+            Vidrio(
+              padding: const EdgeInsets.fromLTRB(16, 6, 10, 6),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (_esInicio == false)
+                  _Fila('Usarlo como pantalla de inicio', 'Todavía no está elegido: el botón del medio te lleva al launcher de antes', Icons.home_rounded, _elegirInicio, accion: 'Elegir')
+                else
+                  _Fila('Es tu pantalla de inicio', 'Para usar el launcher de antes, elegilo en los ajustes de Android', Icons.home_rounded, lj.sistema.ajustesInicio, accion: 'Cambiar'),
+                _Fila('Desinstalar Launcher JB', 'Android te pide confirmarlo y vuelve solo a tu launcher de antes', Icons.delete_outline_rounded,
+                    () => lj.sistema.desinstalar(launcherJb.paquete),
+                    accion: 'Desinstalar'),
+              ]),
+            ),
             const TituloGrupo('Estilo'),
             for (final e in nombresEstilo.keys) _TarjetaEstilo(e, elegido: a.estilo == e, alElegir: () => a.estilo = e),
             const TituloGrupo('Tema'),
@@ -220,21 +233,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
             const TituloGrupo('Launcher JB'),
             Vidrio(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _Fila(
-                    'Pantalla de inicio',
-                    _esInicio == null
-                        ? '…'
-                        : _esInicio!
-                            ? 'Launcher JB es tu pantalla de inicio'
-                            : 'Todavía no está elegido',
-                    Icons.home_outlined,
-                    _elegirInicio,
-                    accion: 'Cambiar'),
-                const SizedBox(height: 10),
-                Text('Para volver al launcher de fábrica, elegilo en «Pantalla de inicio» o desinstalá Launcher JB: Android vuelve solo al de siempre.',
-                    style: p.texto(12.5, color: p.tenue, alto: 1.4)),
-                const SizedBox(height: 10),
-                Text('Límites de Android: en algunos celulares (por ejemplo Xiaomi con HyperOS) la navegación por gestos solo anda con el launcher de fábrica; con otro, Android pasa a los tres botones de abajo. La pantalla de bloqueo no se puede reemplazar.',
+                Text('Gestos: en los Xiaomi con HyperOS la navegación por gestos está metida adentro del launcher de Xiaomi, así que con cualquier otro launcher (este, Nova, el que sea) el sistema pone sí o sí los tres botones. No se puede cambiar desde una app. La pantalla de bloqueo tampoco se puede reemplazar.',
                     style: p.texto(12.5, color: p.tenue, alto: 1.4)),
                 const SizedBox(height: 10),
                 Text('Versión ${lj.jb.versionInstalada(launcherJb)?.nombre ?? '—'}', style: p.texto(12, peso: FontWeight.w600, color: p.suave)),
@@ -263,24 +262,6 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
   Future<void> _elegirCiudad(BuildContext context) {
     final lj = Lj.of(context);
     return hoja(context, (c) => _BuscadorCiudad(lj: lj));
-  }
-}
-
-class _AvisoInicio extends StatelessWidget {
-  const _AvisoInicio({required this.alTocar});
-  final VoidCallback alTocar;
-  @override
-  Widget build(BuildContext context) {
-    final p = Lj.of(context).paleta;
-    return Vidrio(
-      child: Row(children: [
-        Icon(Icons.home_rounded, color: p.acento),
-        const SizedBox(width: 12),
-        Expanded(child: Text('Para usarlo de verdad, elegí Launcher JB como pantalla de inicio.', style: p.texto(13.5, peso: FontWeight.w600, alto: 1.35))),
-        const SizedBox(width: 8),
-        BotonAcento('Elegir', chico: true, onTap: alTocar),
-      ]),
-    );
   }
 }
 

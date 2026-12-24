@@ -164,10 +164,10 @@ class _RaizState extends State<Raiz> with WidgetsBindingObserver {
       _forma = forma;
     }
     final nav = MediaQuery.viewPaddingOf(context).bottom;
-    // El inicio deja lugar para la franja entera (búsqueda, dock y puntitos); el Panel y el
-    // Calendario, solo para los puntitos (ahí el dock no se muestra, como en las maquetas).
-    final abajo = nav + alturaFranja(a.dock, a.busqueda, lista.length > 1);
-    final abajoOtras = nav + alturaFranja(false, false, lista.length > 1);
+    // El inicio deja lugar para la franja entera (dock y búsqueda); el Panel y el Calendario, solo
+    // para la barra de Android (ahí el dock no se muestra, como en las maquetas).
+    final abajo = nav + alturaFranja(context, a.dock, a.busqueda);
+    final abajoOtras = nav + 16;
     final estilo = SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       systemNavigationBarColor: Colors.transparent,
@@ -199,7 +199,8 @@ class _RaizState extends State<Raiz> with WidgetsBindingObserver {
                           paleta: p,
                           variante: varianteDe(p, a.varianteArcano, a.varianteRunico),
                           pagina: cual == 'panel' ? 0 : cual == 'inicio' ? 1 : 2,
-                          animado: a.fondo == 'animado',
+                          // (se mueve solo en el inicio: detrás del Panel y del Calendario queda quieto, más liviano)
+                          animado: a.fondo == 'animado' && cual == 'inicio',
                           vivo: a.movimiento == 'vivo',
                           sinCirculo: cual == 'inicio' && a.reloj == 'agujas',
                           atenuar: cual != 'inicio' || a.inicioApps.isNotEmpty,
@@ -220,7 +221,7 @@ class _RaizState extends State<Raiz> with WidgetsBindingObserver {
                   children: [
                     for (final cual in lista)
                       (switch (cual) {
-                        'panel' => PantallaPanel(abajo: abajoOtras, abrirCajon: _abrirCajon),
+                        'panel' => PantallaPanel(abajo: abajoOtras, abrirCajon: _abrirCajon, abrirAjustes: _abrirAjustes),
                         'calendario' => PantallaCalendario(abajo: abajoOtras),
                         _ => _GestosInicio(
                             alSubir: _abrirCajon,

@@ -6,8 +6,6 @@
 //  «Música JB»); con Enter abre la primera. Se cierra deslizando hacia abajo desde arriba de la
 //  lista, con «atrás» o con el botón de inicio. El engranaje abre los Ajustes del launcher.
 // ═══════════════════════════════════════════════════════════════════════════════════════════
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 
 import 'comunes.dart';
@@ -60,10 +58,9 @@ class _CajonState extends State<Cajon> {
         final apps = lj.lanzador.buscar(_texto.text);
         return Material(
           type: MaterialType.transparency,
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-            child: Container(
-              color: p.bg.withValues(alpha: p.oscuro ? .72 : .7),
+          // RENDIMIENTO: fondo casi opaco en vez de desenfocar toda la pantalla (eso trababa).
+          child: Container(
+              color: p.bg.withValues(alpha: .95),
               padding: EdgeInsets.only(top: m.viewPadding.top + 10),
               child: Column(children: [
                 // Arriba: tirar hacia abajo de acá también cierra.
@@ -136,15 +133,14 @@ class _CajonState extends State<Cajon> {
                             controller: _scroll,
                             physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
                             padding: EdgeInsets.fromLTRB(10, 6, 10, m.viewPadding.bottom + 24),
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 16, childAspectRatio: lj.ajustes.nombres ? .8 : 1.1),
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 16, childAspectRatio: lj.ajustes.nombres ? .88 : 1.15),
                             itemCount: apps.length,
-                            itemBuilder: (c, i) => Center(child: AppConNombre(apps[i], nombre: lj.ajustes.nombres, alAbrir: _cerrar)),
+                            itemBuilder: (c, i) => Center(child: AppConNombre(apps[i], tam: esc(c, 50), nombre: lj.ajustes.nombres, alAbrir: _cerrar)),
                           ),
                   ),
                 ),
               ]),
             ),
-          ),
         );
       },
     );

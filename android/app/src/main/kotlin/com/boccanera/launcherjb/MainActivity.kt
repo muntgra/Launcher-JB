@@ -17,10 +17,8 @@ import android.app.Activity
 import android.app.AlarmManager
 import android.app.role.RoleManager
 import android.database.ContentObserver
-import android.media.MediaMetadata
-import android.media.session.MediaController
-import android.media.browse.MediaBrowser
-import android.media.session.PlaybackState
+import android.util.Base64
+import android.view.KeyEvent
 import android.os.Handler
 import android.os.Looper
 import android.appwidget.AppWidgetHost
@@ -66,18 +64,9 @@ class MainActivity : FlutterActivity() {
 
     // ── RESUMEN DE SERIE JB y «AHORA SUENA» ─────────────────────────────────────────────
     private var observador: ContentObserver? = null
-    // «Ahora suena» SIN permisos especiales: el launcher se conecta al reproductor de Música JB y de
-    // Música JB Nube (su «MediaBrowserService», el mismo que usan los autos y los relojes) y desde ahí
-    // ve qué suena y lo controla. (Antes se usaba el «Acceso a notificaciones», pero Play Protect
-    // bloquea instalar desde un APK cualquier app que lo declare: 24/12/2026.)
-    private val navegadores = mutableMapOf<String, MediaBrowser>()
-    private val controladores = mutableMapOf<String, MediaController>()
-    private var controlador: MediaController? = null
-    private val callbackMusica = object : MediaController.Callback() {
-        override fun onPlaybackStateChanged(state: PlaybackState?) { eventos?.success("musica") }
-        override fun onMetadataChanged(metadata: MediaMetadata?) { eventos?.success("musica") }
-        override fun onSessionDestroyed() { eventos?.success("musica") }
-    }
+    // «Ahora suena»: Música JB y Música JB Nube le avisan al launcher qué suena (ReceptorMusica.kt).
+    // (Antes se usaba el «Acceso a notificaciones», pero Play Protect bloquea instalar desde un APK
+    // las apps que lo piden; y conectarse al reproductor lo despertaba aunque no se usara.)
 
     // Transparente: detrás se ve el fondo del celular (Wallpaper Engine incluido).
     override fun getBackgroundMode(): BackgroundMode = BackgroundMode.transparent
@@ -154,7 +143,7 @@ class MainActivity : FlutterActivity() {
                 eventos = sink
                 escucharApps()
                 escucharResumen()
-                escucharMusica()
+                ReceptorMusica.alCambiar = { runOnUiThread { eventos?.success("musica") } }
             }
             override fun onCancel(arguments: Any?) {
                 eventos = null
@@ -168,14 +157,11 @@ class MainActivity : FlutterActivity() {
     override fun onStart() {
         super.onStart()
         runCatching { widgetHost.startListening() }
-        if (eventos != null) escucharMusica()
     }
 
     override fun onStop() {
         super.onStop()
         runCatching { widgetHost.stopListening() }
-        // (con el launcher fuera de pantalla no se queda conectado al reproductor)
-        soltarMusica()
     }
 
     // Botón de inicio con el launcher ya abierto: volver a la pantalla del reloj.
@@ -240,99 +226,57 @@ class MainActivity : FlutterActivity() {
     }
 
     // ── AHORA SUENA ──────────────────────────────────────────────────────────────────────
-    /// Se conecta a los reproductores JB instalados (los que tienen su servicio de música).
-    private fun escucharMusica() {
-        for (p in PAQUETES_MUSICA) {
-            if (navegadores.containsKey(p)) continue
-            val s = runCatching {
-                packageManager.queryIntentServices(Intent("android.media.browse.MediaBrowserService").setPackage(p), 0).firstOrNull()
-            }.getOrNull() ?: continue
-            val comp = ComponentName(s.serviceInfo.packageName, s.serviceInfo.name)
-            lateinit var nav: MediaBrowser
-            nav = MediaBrowser(this, comp, object : MediaBrowser.ConnectionCallback() {
-                override fun onConnected() {
-                    runCatching {
-                        val c = MediaController(this@MainActivity, nav.sessionToken)
-                        c.registerCallback(callbackMusica, Handler(Looper.getMainLooper()))
-                        controladores[p] = c
-                        elegir()
-                        eventos?.success("musica")
-                    }
-                }
-                override fun onConnectionFailed() { navegadores.remove(p) }
-                override fun onConnectionSuspended() {
-                    controladores.remove(p)?.unregisterCallback(callbackMusica)
-                    elegir()
-                    eventos?.success("musica")
-                }
-            }, null)
-            navegadores[p] = nav
-            runCatching { nav.connect() }.onFailure { navegadores.remove(p) }
-        }
-    }
-
-    private fun soltarMusica() {
-        controladores.values.forEach { runCatching { it.unregisterCallback(callbackMusica) } }
-        controladores.clear()
-        navegadores.values.forEach { runCatching { it.disconnect() } }
-        navegadores.clear()
-        controlador = null
-    }
-
-    /// El reproductor que importa: el que está sonando; si ninguno, el que tiene un tema cargado.
-    private fun elegir() {
-        val l = controladores.values
-        controlador = l.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-            ?: l.firstOrNull { it.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) != null }
-    }
-
     private fun musica(): Map<String, Any?> {
-        if (navegadores.isEmpty()) escucharMusica()
-        elegir()
-        val c = controlador ?: return mapOf("permiso" to true)
-        val md = c.metadata
-        val st = c.playbackState
-        val arte = md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ART)
-        val bytes = arte?.let {
-            val esc = Bitmap.createScaledBitmap(it, 192, (192f * it.height / it.width.coerceAtLeast(1)).toInt().coerceAtLeast(1), true)
-            ByteArrayOutputStream().also { o -> esc.compress(Bitmap.CompressFormat.JPEG, 88, o) }.toByteArray()
-        }
-        val nombreApp = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(c.packageName, 0)).toString() }.getOrNull()
+        val p = getSharedPreferences(ReceptorMusica.PREFS, Context.MODE_PRIVATE)
+        val paq = p.getString("paquete", null) ?: return mapOf("permiso" to true)
+        // (si la app de música ya no está, o hace más de 12 horas que no avisa nada, no se muestra)
+        val instalada = runCatching { packageManager.getPackageInfo(paq, 0) }.isSuccess
+        val cuando = p.getLong("cuando", 0L)
+        if (!instalada || !p.getBoolean("hay", true) || System.currentTimeMillis() - cuando > 12 * 3600_000L) return mapOf("permiso" to true)
+        val sonando = p.getBoolean("sonando", false)
+        val nombreApp = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(paq, 0)).toString() }.getOrNull()
         return mapOf(
             "permiso" to true,
-            "paquete" to c.packageName,
+            "paquete" to paq,
             "app" to nombreApp,
-            "titulo" to md?.getString(MediaMetadata.METADATA_KEY_TITLE),
-            "artista" to (md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)),
-            "album" to md?.getString(MediaMetadata.METADATA_KEY_ALBUM),
-            "duracion" to md?.getLong(MediaMetadata.METADATA_KEY_DURATION),
-            "posicion" to st?.position,
-            "velocidad" to st?.playbackSpeed?.toDouble(),
-            "actualizado" to st?.lastPositionUpdateTime,
-            "reloj" to android.os.SystemClock.elapsedRealtime(),
-            "sonando" to (st?.state == PlaybackState.STATE_PLAYING),
-            "arte" to bytes,
+            "titulo" to p.getString("titulo", null),
+            "artista" to p.getString("artista", null),
+            "album" to p.getString("album", null),
+            "duracion" to p.getLong("dur", 0L),
+            "posicion" to p.getLong("pos", 0L),
+            // (Dart estima la posición de ahora con estos dos: cuándo avisó y qué hora es)
+            "actualizado" to cuando,
+            "reloj" to System.currentTimeMillis(),
+            "velocidad" to 1.0,
+            "sonando" to sonando,
+            "arte" to p.getString("arte", null)?.let { runCatching { Base64.decode(it, Base64.NO_WRAP) }.getOrNull() },
         )
     }
 
+    /// Los botones: la misma tecla multimedia que mandan los auriculares, directo al reproductor.
     private fun musicaAccion(a: String): Boolean {
-        val t = controlador?.transportControls ?: return false
-        when (a) {
-            "play" -> t.play()
-            "pausa" -> t.pause()
-            "siguiente" -> t.skipToNext()
-            "anterior" -> t.skipToPrevious()
-            "abrir" -> return controlador?.sessionActivity?.let { runCatching { it.send() }.isSuccess }
-                ?: abrir(controlador!!.packageName, null)
+        val paq = getSharedPreferences(ReceptorMusica.PREFS, Context.MODE_PRIVATE).getString("paquete", null) ?: return false
+        if (a == "abrir") return abrir(paq, null)
+        val codigo = when (a) {
+            "play" -> KeyEvent.KEYCODE_MEDIA_PLAY
+            "pausa" -> KeyEvent.KEYCODE_MEDIA_PAUSE
+            "siguiente" -> KeyEvent.KEYCODE_MEDIA_NEXT
+            "anterior" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
             else -> return false
         }
-        return true
+        return runCatching {
+            sendBroadcast(
+                Intent(Intent.ACTION_MEDIA_BUTTON)
+                    .setComponent(ComponentName(paq, "com.ryanheise.audioservice.MediaButtonReceiver"))
+                    .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, codigo))
+            )
+        }.isSuccess
     }
 
     override fun onDestroy() {
         receptor?.let { runCatching { unregisterReceiver(it) } }
         observador?.let { runCatching { contentResolver.unregisterContentObserver(it) } }
-        soltarMusica()
+        ReceptorMusica.alCambiar = null
         hilo.shutdown()
         super.onDestroy()
     }
@@ -342,7 +286,8 @@ class MainActivity : FlutterActivity() {
         val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val pm = packageManager
         return pm.queryIntentActivities(i, 0)
-            .filter { it.activityInfo.packageName != packageName }
+            // (Launcher JB también aparece: su ícono abre los Ajustes, y desde ahí o manteniéndolo
+            //  apretado se desinstala como cualquier app)
             .map {
                 mapOf(
                     "paquete" to it.activityInfo.packageName,
@@ -550,7 +495,6 @@ class MainActivity : FlutterActivity() {
         private const val PEDIR_WIDGET = 77
         private const val PAQUETE_SERIE = "com.boccanera.seriejb"
         private const val PEDIR_ROL = 78
-        private val PAQUETES_MUSICA = listOf("app.musica.reproductor", "app.musica.nube")
         private const val PERMISO_RESUMEN = "com.boccanera.seriejb.permiso.RESUMEN"
         private val URI_RESUMEN: Uri = Uri.parse("content://com.boccanera.seriejb.resumen/todo")
     }

@@ -411,3 +411,19 @@ miércoles 23 de diciembre, 9:40).
   datos sensibles»): bloquea los APK que declaran el «Acceso a notificaciones». Se sacó; «Ahora suena»
   ahora se conecta al servicio de música de Música JB y Música JB Nube (MediaBrowser), sin permisos.
   Por eso muestra solo lo de esos dos reproductores.
+- **24/12/2026 (noche):** con la v1.0.10 instalada, Javier marcó: íconos grandes, todo trabado, tres
+  botones en vez de gestos, no encontraba el launcher para configurarlo ni desinstalarlo, los
+  puntitos de pantallas encima del texto y un Panel incómodo. Cambios:
+  - **Rendimiento:** sin desenfoques (tarjetas y cajón más opacos), fondo animado solo en el inicio y
+    sin brillos borrosos, íconos JB ya entonados en archivos (sin capas de color), menos cuadros por
+    segundo y medidas guardadas.
+  - **Medidas:** todo se achica en celulares de 360 de ancho como el Redmi 14C; íconos más chicos; la
+    letra del sistema se limita entre 90 % y 110 %. Las pruebas ahora usan la pantalla del Redmi.
+  - **Sin puntitos** de pantallas.
+  - **Launcher JB aparece entre las apps** (abre los Ajustes y se desinstala como cualquiera);
+    engranaje en el Panel; arriba de los Ajustes: elegirlo, volver al de antes y **desinstalar**; un
+    cartelito la primera vez explica dónde están los Ajustes.
+  - **«Ahora suena»** ahora lo avisan Música JB y Música JB Nube (mensaje directo al launcher); el
+    launcher ya no se conecta al reproductor (eso lo despertaba aunque no se usara).
+  - **Gestos:** límite de HyperOS sin arreglo desde una app (la navegación por gestos vive dentro del
+    launcher de Xiaomi); queda explicado en Ajustes.

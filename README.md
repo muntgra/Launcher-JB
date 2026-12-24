@@ -109,7 +109,7 @@ publicidad**, con tus propias apps. Tiene dos pestañas:
 
 - **Hoy:** **Tus apps JB** (todas a mano; las que no están instaladas se ven apagadas, con «No
   instalada», y un toque ofrece descargarlas), **Ahora suena** (lo que suena en Música JB o Música JB Nube, con sus
-  botones; sin pedir permisos), **Hoy en la agenda** y **Lo último que tocaste** (tocar abre
+  botones; esas apps le avisan al launcher, sin pedir permisos), **Hoy en la agenda** y **Lo último que tocaste** (tocar abre
   Serie JB justo ahí).
 - **Para vos:** los trabajos de mañana, presupuestos enviados sin respuesta, cumpleaños de la semana,
   jornadas sin cobrar, cómo vas con los gastos contra el mes pasado, **versiones nuevas** (con «Bajar»,

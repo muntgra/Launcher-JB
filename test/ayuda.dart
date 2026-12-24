@@ -236,11 +236,14 @@ Future<void> cargarFuentes() async {
   }
 }
 
-/// Pantalla como la de un Redmi 14C (1080 × 2400). [botones]: navegación de tres botones.
-void pantallaCelular(WidgetTester t, {bool botones = false}) {
-  t.view.physicalSize = const Size(1080, 2400);
-  t.view.devicePixelRatio = 2.625;
-  t.view.padding = FakeViewPadding(top: 32 * 2.625, bottom: (botones ? 48 : 16) * 2.625);
-  t.view.viewPadding = FakeViewPadding(top: 32 * 2.625, bottom: (botones ? 48 : 16) * 2.625);
+/// Pantalla como la del Redmi 14C de Javier (720 × 1640, densidad 2: 360 × 820 de ancho útil).
+/// [botones]: navegación de tres botones (la que pone HyperOS con cualquier launcher que no sea el
+/// de Xiaomi). [ancho]: 412 para la medida de las maquetas.
+void pantallaCelular(WidgetTester t, {bool botones = true, bool ancho = false}) {
+  t.view.physicalSize = ancho ? const Size(1080, 2400) : const Size(720, 1640);
+  final d = ancho ? 2.625 : 2.0;
+  t.view.devicePixelRatio = d;
+  t.view.padding = FakeViewPadding(top: 32 * d, bottom: (botones ? 48 : 16) * d);
+  t.view.viewPadding = FakeViewPadding(top: 32 * d, bottom: (botones ? 48 : 16) * d);
   addTearDown(t.view.reset);
 }

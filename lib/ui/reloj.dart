@@ -42,7 +42,7 @@ class RelojInicio extends StatelessWidget {
       cab = Text(dia.toUpperCase(), style: TextStyle(fontFamily: 'Cinzel', fontWeight: FontWeight.w600, fontSize: 14, letterSpacing: 4.5, color: p.acento));
       num = Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
         Text.rich(TextSpan(children: [TextSpan(text: h), TextSpan(text: ':', style: TextStyle(color: p.acento)), TextSpan(text: m)]),
-            style: TextStyle(fontFamily: 'Cormorant', fontWeight: FontWeight.w500, fontSize: 112, height: 1, color: p.fuerte)),
+            style: TextStyle(fontFamily: 'Cormorant', fontWeight: FontWeight.w500, fontSize: esc(context, 112), height: 1, color: p.fuerte)),
         sufijo(22, p.acento),
       ]);
       pie = Text(fecha, style: TextStyle(fontFamily: 'Cormorant', fontStyle: FontStyle.italic, fontWeight: FontWeight.w500, fontSize: 22, color: p.suave));
@@ -56,7 +56,7 @@ class RelojInicio extends StatelessWidget {
           style: TextStyle(fontFamily: 'Cinzel', fontWeight: FontWeight.w600, fontSize: 14, letterSpacing: 4.2, color: p.acento));
       num = Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
         Text.rich(TextSpan(children: [TextSpan(text: h), TextSpan(text: '·', style: TextStyle(color: p.acento)), TextSpan(text: m)]),
-            style: TextStyle(fontFamily: 'Cinzel', fontWeight: FontWeight.w400, fontSize: 96, height: 1.05, color: p.fuerte, shadows: [if (p.brillo != null) Shadow(color: p.brillo!, blurRadius: 22)])),
+            style: TextStyle(fontFamily: 'Cinzel', fontWeight: FontWeight.w400, fontSize: esc(context, 96), height: 1.05, color: p.fuerte, shadows: [if (p.brillo != null) Shadow(color: p.brillo!, blurRadius: 22)])),
         sufijo(20, p.acento),
       ]);
       pie = Text(fecha, style: p.texto(16, color: p.suave).copyWith(letterSpacing: .6));
@@ -64,13 +64,13 @@ class RelojInicio extends StatelessWidget {
       cab = Text(dia.toUpperCase(), style: p.texto(14, peso: FontWeight.w600, color: p.acento).copyWith(letterSpacing: 2.2));
       num = Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
         Text.rich(TextSpan(children: [TextSpan(text: h), TextSpan(text: ':', style: TextStyle(color: p.acento)), TextSpan(text: m)]),
-            style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w300, fontSize: 108, height: 1, letterSpacing: -5, color: p.fuerte)),
+            style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w300, fontSize: esc(context, 108), height: 1, letterSpacing: -5, color: p.fuerte)),
         sufijo(22, p.acento),
       ]);
       pie = Text(fecha, style: p.texto(18, color: p.suave));
     }
     if (a.reloj == 'agujas') {
-      num = Padding(padding: const EdgeInsets.fromLTRB(0, 14, 0, 6), child: Esfera(ahora: ahora, tam: 236, faseFija: faseFija));
+      num = Padding(padding: const EdgeInsets.fromLTRB(0, 14, 0, 6), child: Esfera(ahora: ahora, tam: esc(context, 236), faseFija: faseFija));
     }
     return Column(mainAxisSize: MainAxisSize.min, children: [
       cab,
