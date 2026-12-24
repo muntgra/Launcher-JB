@@ -248,9 +248,10 @@ class Vidrio extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         borderRadius: r,
-        color: solido ? p.cardS.withValues(alpha: .92) : p.card,
+        // «Sólido» (hojas de abajo, listas largas): casi opaco, para que no se mezcle con lo de atrás.
+        color: solido ? p.cardS.withValues(alpha: .98) : p.card,
         border: Border.all(color: p.borde),
-        gradient: p.arcano && p.oscuro ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.card, const Color(0x9E120A22)]) : null,
+        gradient: p.arcano && p.oscuro && !solido ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.card, const Color(0x9E120A22)]) : null,
       ),
       child: child,
     );

@@ -308,18 +308,31 @@ Ninguna está decidida; quedan anotadas por si Javier quiere sumar:
 
 ## 8. Pendientes y preguntas abiertas
 
-- [ ] Que Javier revise las maquetas nuevas (inicio minimalista, Arcano con un círculo, runas con
-      sentido, reloj y clima, Panel «Para vos»).
+**Primera versión (24/12/2026) — hecha:** inicio libre (reloj digital 24/12 h o de agujas, clima
+de Open-Meteo con CABA de fábrica y ciudad elegible, próxima alarma), dock de cinco sin rectángulo
+con apps elegibles, barra de búsqueda propia opcional (texto, voz, Lens), Panel JB (apps JB con su
+estado: instalada / No instalada / versión nueva; «Para vos» con versiones nuevas y apps que
+faltan), Calendario (mes + widget del Calendario JB de Serie JB alojado con AppWidgetHost), cajón
+con buscador sin tildes, menú de mantener apretado (abrir, poner/sacar del inicio, información,
+desinstalar), los tres estilos en claro/oscuro/automático con fondos animados que se pausan solos,
+variantes (Arcano: según la hora / mayor / alquímico / dos; Rúnico: palabras / futhark), fondo del
+sistema (Wallpaper Engine), Ajustes completos, botón de inicio y «atrás» que nunca sacan del launcher.
+
 - [x] Arquitectura: **app aparte** que reconoce las apps JB instaladas (24/12).
-- [ ] Probar la primera versión en el Redmi 14C y ajustar lo que haga falta.
-- [ ] Siguientes etapas: Para vos con avisos de las apps JB, buscar en todo, fondo de bloqueo
-      automático, más variantes de Arcano y Rúnico, widget de Google alojado.
-- [ ] Barra de Google (opcional, apagada por defecto): ¿widget real o barra propia con el estilo? (Se pueden ofrecer las dos.)
-- [ ] ¿Cómo se ponen apps en el inicio a mano? (Propuesta: mantener apretada en el Panel o el cajón → *Poner en el inicio*, y arrastrar para ordenar.)
+- [x] Barra de Google: **barra propia con el estilo** (abre la búsqueda, el dictado y Lens de Google).
+      El widget real de Google queda para después, si hace falta.
+- [x] Poner apps en el inicio: mantener apretada (cajón o Panel) → *Poner en el inicio*.
+      Falta: arrastrar para ordenar.
+- [ ] Probar la primera versión en el Redmi 14C (HyperOS: tres botones, recientes, carrusel de
+      fondos, permiso del widget del Calendario JB) y ajustar lo que haga falta.
+- [ ] Ordenar arrastrando las apps del inicio y del dock.
+- [ ] Fondo de bloqueo automático con el estilo (WallpaperManager), y foto propia de fondo.
 - [ ] ¿El estilo cambia también por horario? (Por ejemplo, Rúnico de noche y Circuito de día.)
 - [ ] ¿Más estilos o variantes de Arcano? (Ver ideas.)
 - [ ] ¿Modo Obra sí o no? ¿Con qué horario?
-- [ ] Probar en el Redmi 14C cómo se lleva HyperOS con el launcher (botones, recientes, carrusel de fondos, widget de Google).
+- [ ] Ideas que necesitarían datos de las apps JB (avisos de jornadas, buscar en todo): quedan
+      fuera por la decisión del 24/12 (el launcher no lee datos). Si algún día se quieren, sería
+      con un permiso de firma entre apps JB, a decidir con Javier.
 
 ## 9. Imágenes de la página (docs/)
 
@@ -377,3 +390,7 @@ miércoles 23 de diciembre, 9:40).
 - **24/12/2026:** decisión final: **app aparte** (Serie JB queda igual en PC y celular). El launcher
   reconoce las apps JB instaladas, avisa las que faltan y las versiones nuevas. Se escribe la
   primera versión de la app.
+- **24/12/2026 (mañana):** **se creó la app** (Flutter, solo Android), con todo lo de la primera
+  versión de la sección 8. La compila, prueba y publica GitHub Actions en cada subida a `main`
+  (los commits «Revisión: …» no publican). En los títulos del estilo Rúnico se usa el separador
+  «᛫» (puntuación), nunca una runa suelta.
