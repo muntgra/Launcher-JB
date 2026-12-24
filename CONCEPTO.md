@@ -330,9 +330,10 @@ sistema (Wallpaper Engine), Ajustes completos, botón de inicio y «atrás» que
 - [ ] ¿El estilo cambia también por horario? (Por ejemplo, Rúnico de noche y Circuito de día.)
 - [ ] ¿Más estilos o variantes de Arcano? (Ver ideas.)
 - [ ] ¿Modo Obra sí o no? ¿Con qué horario?
-- [ ] Ideas que necesitarían datos de las apps JB (avisos de jornadas, buscar en todo): quedan
-      fuera por la decisión del 24/12 (el launcher no lee datos). Si algún día se quieren, sería
-      con un permiso de firma entre apps JB, a decidir con Javier.
+- [x] Datos de Serie JB en el Panel y el Calendario: resumen de solo lectura con permiso de firma
+      (24/12, mediodía).
+- [ ] «Buscar en todo» (jornadas, presupuestos, eventos) desde la lupa del Panel.
+- [ ] Reseñas JB: borradores en «Para vos» (Reseñas tiene otra llave; haría falta otro camino).
 
 ## 9. Imágenes de la página (docs/)
 
@@ -394,3 +395,15 @@ miércoles 23 de diciembre, 9:40).
   versión de la sección 8. La compila, prueba y publica GitHub Actions en cada subida a `main`
   (los commits «Revisión: …» no publican). En los títulos del estilo Rúnico se usa el separador
   «᛫» (puntuación), nunca una runa suelta.
+- **24/12/2026 (mediodía):** Javier probó la v1.0.4 y no le gustó: se comportaba como una app común
+  (no estaba elegido como pantalla de inicio y el botón para elegirlo no andaba en HyperOS), los Ajustes
+  estaban escondidos, y el Panel y el Calendario no se parecían a las maquetas. Decisiones:
+  - **El launcher LEE un resumen de Serie JB** (cambia la decisión de la mañana): Serie JB lo comparte
+    con un ContentProvider de solo lectura y permiso de firma; el launcher usa la misma llave que Serie
+    JB (hubo que desinstalarlo e instalarlo una vez). Para editar, abre Serie JB justo en el lugar.
+  - **«Ahora suena»** con el «Acceso a notificaciones» que da el usuario (solo para ver qué suena).
+  - Panel con **Hoy / Para vos** y Calendario **a pantalla completa**, como en docs/pantallas.png y
+    docs/panel-para-vos.png; el dock solo en el inicio.
+  - Al abrir, la ventanita de Android **«¿Usar Launcher JB como app de inicio?»** (RoleManager), y un
+    cartel en el inicio mientras no lo sea. **El ícono «Launcher JB» abre los Ajustes.**
+  - APK solo de 64 bits (la mitad de pesado; Play Protect lo analiza más rápido).

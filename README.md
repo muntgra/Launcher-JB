@@ -51,11 +51,10 @@ visual que elijas, que puede ser cibernético, mágico o nórdico:
 - si hay una **versión nueva** en GitHub, lo avisa (también la del propio launcher), y se instala
   encima, sin perder nada;
 - desinstalar una app JB **nunca rompe** el launcher;
-- el launcher **no guarda ni lee datos** de esas apps y **no sincroniza nada con la PC**: las abre
-  como cualquier app (cada sección de Serie JB, directo).
-
-La pantalla del **Calendario** muestra adentro el **widget del Calendario JB** de Serie JB (lo dibuja
-Serie JB misma; Android pide permiso una sola vez).
+- de Serie JB **lee un resumen de solo lectura** (tu agenda, lo último que tocaste, presupuestos sin
+  respuesta, gastos del mes) para el Panel y el Calendario. Solo lo puede leer el launcher (permiso de
+  firma), **nunca escribe nada** y no sincroniza nada con la PC: para editar, abre Serie JB justo en
+  esa jornada, ese presupuesto o ese día.
 
 **El inicio, libre:** arranca casi vacío. Solo trae el **reloj** (con clima, alarma y evento) y el
 **dock de cinco**, flotando sobre el fondo y sin rectángulo detrás. **Ninguna app viene puesta en
@@ -96,27 +95,25 @@ Es la primera que ves siempre, y viene **libre**:
 
 ### ⏵ Calendario, a la derecha
 
-Arriba, **el mes** con hoy marcado (y flechas para moverse). Abajo, **la agenda de Serie JB**: el
-**widget del Calendario JB** (trabajos, cumpleaños y recordatorios) se muestra adentro de esta
-pantalla, dibujado por Serie JB misma, así que tocar un evento lo abre ahí. Si Serie JB no está
-instalada, aparece una tarjeta para descargarla.
+**La pantalla entera es del calendario** (sin dock): el mes con los **puntitos de colores** de cada día
+(trabajos, cumpleaños, recordatorios y feriados), hoy resaltado, la leyenda y **«Hoy y lo próximo»**,
+con tu agenda de Serie JB. Tocar un día muestra ese día; tocar un evento abre Calendario JB ahí; **«+
+Evento»** abre Calendario JB para agendar. En Ajustes también se puede elegir **«Widget en una
+página»** (el widget del Calendario JB, a pantalla completa).
 
 ### ⏴ Panel JB, a la izquierda
 
 En muchos launchers (Samsung, Google), deslizar hacia la izquierda abre noticias,
 recomendaciones y publicidad. En Launcher JB ahí está el **Panel JB**: la misma idea, pero **sin
-publicidad**, con tus propias apps. Tiene dos partes:
+publicidad**, con tus propias apps. Tiene dos pestañas:
 
-- **Apps JB:** acá están **todas las apps JB, a mano**: Trabajo, Gastos, Presupuestos,
-  Calendario, Música JB, Música Nube y Reseñas. Cada sección de Serie JB abre directo su pantalla.
-  Si querés una en el inicio, la mantenés apretada → *Poner en el inicio*. Las que no están
-  instaladas se ven apagadas, con «No instalada»; un toque explica qué son y ofrece descargarlas.
-- **Para vos:** solo lo que pide atención: **versiones nuevas** (con «Bajar», que la instala encima
-  sin perder nada, también la del launcher) y **apps JB que faltan**. Si no hay nada, «Todo al día».
-
-> La maqueta de abajo muestra ideas que necesitarían leer datos de las apps JB (avisos de jornadas,
-> presupuestos o gastos). El 24/12/2026 se decidió que el launcher **no lea datos** de esas apps,
-> así que eso queda fuera; ver [CONCEPTO.md](CONCEPTO.md).
+- **Hoy:** **Tus apps JB** (todas a mano; las que no están instaladas se ven apagadas, con «No
+  instalada», y un toque ofrece descargarlas), **Ahora suena** (lo que está sonando, con sus botones;
+  necesita el «Acceso a notificaciones»), **Hoy en la agenda** y **Lo último que tocaste** (tocar abre
+  Serie JB justo ahí).
+- **Para vos:** los trabajos de mañana, presupuestos enviados sin respuesta, cumpleaños de la semana,
+  jornadas sin cobrar, cómo vas con los gastos contra el mes pasado, **versiones nuevas** (con «Bajar»,
+  que se instala encima sin perder nada) y **apps JB que faltan**.
 
 <p align="center"><img src="docs/panel-para-vos.png" alt="Panel JB: pestañas Hoy y Para vos" width="100%"></p>
 
@@ -405,8 +402,8 @@ búsqueda y una fila de apps prendidas).
 
 **Ya está (v1):** inicio libre con reloj digital (24/12 h) o de agujas, clima (CABA o la ciudad que
 elijas) y próxima alarma · dock de cinco sin rectángulo, con sus apps a elección · barra de búsqueda
-opcional (buscar, dictar y Lens) · Panel JB con las apps JB, sus versiones y las que faltan · Calendario
-con el mes y el widget del Calendario JB · cajón con buscador · poner y sacar apps del inicio ·
+opcional (buscar, dictar y Lens) · Panel JB con Hoy y Para vos (con tu agenda de Serie JB y «Ahora
+suena») · Calendario a pantalla completa con tu agenda · cajón con buscador · poner y sacar apps del inicio ·
 los tres estilos (Circuito, Arcano y Rúnico) en claro, oscuro y automático, con sus fondos animados y
 sus variantes · el fondo del celular (Wallpaper Engine) como opción · *Ajustes → Inicio y pantallas*.
 

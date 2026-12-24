@@ -2,9 +2,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:launcher_jb/ui/inicio.dart';
+import 'package:launcher_jb/ui/panel.dart';
 
 import 'ayuda.dart';
 import 'montar.dart';
+
+/// La lista del Panel JB (hay otra que se desliza: la de las pantallas).
+Finder _lista() => find.descendant(of: find.byType(PantallaPanel), matching: find.byType(Scrollable)).first;
 
 void main() {
   testWidgets('el inicio de fábrica: reloj, clima, alarma y dock; ninguna app puesta ni búsqueda', (t) async {
@@ -27,6 +31,7 @@ void main() {
     expect(find.text('Cambio de tablero seccional'), findsOneWidget);
     expect(find.text('Jornada del 22/12 · Trabajos Propios'), findsOneWidget);
     expect(find.text('12 min'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Jornada del 22/12 · Trabajos Propios'), 200, scrollable: _lista());
     await t.tap(find.text('Jornada del 22/12 · Trabajos Propios'));
     await t.pump();
     expect(s.abiertasCon.last.$1, 'com.boccanera.seriejb.Trabajo');
@@ -38,11 +43,11 @@ void main() {
     expect(find.text('Mañana tenés 2 trabajos'), findsOneWidget);
     expect(find.text('«Tablero seccional» sigue sin respuesta'), findsOneWidget);
     expect(find.text('Cumpleaños de Primo Inventado'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('Gastaste 12 % menos que en noviembre'), 300);
+    await t.scrollUntilVisible(find.text('Gastaste 12 % menos que en noviembre'), 300, scrollable: _lista());
     expect(find.text('Gastaste 12 % menos que en noviembre'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('Hay una versión nueva: 1.0.33'), 300);
+    await t.scrollUntilVisible(find.text('Hay una versión nueva: 1.0.33'), 300, scrollable: _lista());
     expect(find.text('Hay una versión nueva: 1.0.33'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('Falta Reseñas JB'), 300);
+    await t.scrollUntilVisible(find.text('Falta Reseñas JB'), 300, scrollable: _lista());
     await t.tap(find.text('Falta Reseñas JB'));
     await t.pump();
     expect(s.urls, isEmpty);

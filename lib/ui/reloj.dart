@@ -127,7 +127,7 @@ class _Proximo extends StatelessWidget {
         Icon(Icons.event_rounded, size: 15, color: colorTipo(p, e.tipo)),
         const SizedBox(width: 6),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 230),
+          constraints: const BoxConstraints(maxWidth: 270),
           child: Text('$manana${e.hora} · ${e.titulo}', maxLines: 1, overflow: TextOverflow.ellipsis, style: p.texto(13, peso: FontWeight.w600, color: p.suave)),
         ),
       ]),

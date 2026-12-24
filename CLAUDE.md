@@ -3,7 +3,8 @@
 **Launcher JB** es una pantalla de inicio (launcher) para Android que diseña Javier Boccanera.
 Es **una app aparte, solo para el celular**: las apps «JB» (Serie JB, Música JB, Música JB Nube,
 Reseñas JB) siguen siendo sus propias apps y el launcher las **reconoce instaladas**, avisa las que
-faltan y las versiones nuevas. No guarda datos de esas apps ni sincroniza nada con la PC. Le da al
+faltan y las versiones nuevas. De Serie JB **lee un resumen de solo lectura** (agenda, lo último que
+tocaste, avisos) para el Panel y el Calendario; nunca escribe nada ni sincroniza con la PC. Le da al
 celular estilos visuales completos (Circuito, Arcano, Rúnico), cada uno en claro y oscuro.
 
 ## Antes de hacer cualquier cosa
@@ -17,7 +18,8 @@ celular estilos visuales completos (Circuito, Arcano, Rúnico), cada uno en clar
 ## Estado y reglas
 
 - **La app existe desde el 24/12/2026** (Javier pidió crearla). Código en `lib/` y `android/`.
-  Nunca meter adentro el código ni los datos de Serie JB u otras apps JB: se abren como apps.
+  Nunca meter adentro el código de Serie JB u otras apps JB: se abren como apps (con «ir directo» a
+  una jornada, un presupuesto, un movimiento o un día). Sus datos solo se LEEN del resumen.
 - **Prioridad: la estética.** Nada de interfaces genéricas: cada estilo tiene que sentirse propio
   (paleta, tipografía, materiales, animación).
 - **El inicio, libre:** por defecto solo el reloj (con clima) y el dock de cinco **sin rectángulo
@@ -58,8 +60,9 @@ celular estilos visuales completos (Circuito, Arcano, Rúnico), cada uno en clar
   publica una versión en Releases si el asunto del último commit NO empieza con «Revisión»**. O sea:
   commits «Revisión: …» para probar; con todo en verde y las capturas revisadas, un commit vacío
   (`--allow-empty`) con el asunto en castellano que describe la versión.
-- Firma fija (`android/app/firma-launcherjb.jks`, contraseña pública «android»): NO cambiarla, o
-  habría que desinstalar para actualizar.
+- Firma fija: **la misma llave que Serie JB** (`android/app/firma-seriejb.jks`, contraseña pública
+  «android»; desde el 24/12/2026). Así Android le da el permiso de firma para leer el resumen de solo
+  lectura de Serie JB. NO cambiarla, o habría que desinstalar para actualizar y se perdería el permiso.
 - Seguir las notas técnicas de CONCEPTO.md (sección 7): actividad HOME, `<queries>`,
   `windowShowWallpaper` para Wallpaper Engine, `WallpaperManager` para el bloqueo. Las apps JB se
   reconocen por su paquete (lib/datos/jb.dart) y se abren como cualquier app.
