@@ -15,8 +15,10 @@ import 'package:launcher_jb/datos/sistema.dart';
 DateTime horaFija() => DateTime(2026, 12, 23, 9, 40);
 
 class SistemaFalso implements Sistema {
-  SistemaFalso({this.conSerie = true, this.conWidget = false});
-  final bool conSerie, conWidget;
+  SistemaFalso({this.conSerie = true, this.conWidget = false, this.esElInicio = true, this.conMusica = true, this.conPermisoMusica = true});
+  final bool conSerie, conWidget, esElInicio, conMusica, conPermisoMusica;
+  int pedidosInicio = 0;
+  final abiertasCon = <(String, Map<String, Object>)>[];
   final abiertas = <String>[];
   final urls = <String>[];
   final eventosCtl = StreamController<String>.broadcast();
@@ -89,7 +91,33 @@ class SistemaFalso implements Sistema {
   @override
   Future<bool> ajustesInicio() async => true;
   @override
-  Future<bool> esInicio() async => false;
+  Future<bool> esInicio() async => esElInicio;
+  @override
+  Future<bool> pedirInicio() async {
+    pedidosInicio++;
+    return esElInicio;
+  }
+
+  @override
+  Future<String> intentInicial() async => 'inicio';
+  @override
+  Future<bool> abrirCon(String paquete, String actividad, Map<String, Object> extras) async {
+    abiertasCon.add((actividad, extras));
+    return true;
+  }
+
+  @override
+  Future<(String, String?)> resumen() async => conSerie ? ('ok', jsonEncode(resumenInventado())) : ('noInstalada', null);
+  @override
+  Future<Map<Object?, Object?>> musica() async => !conPermisoMusica
+      ? {'permiso': false}
+      : conMusica
+          ? {'permiso': true, 'paquete': 'app.musica.reproductor', 'app': 'Música JB', 'titulo': 'Tema Inventado', 'artista': 'Banda de Ejemplo', 'album': 'Álbum Demo', 'sonando': true, 'duracion': 200000, 'posicion': 72000}
+          : {'permiso': true};
+  @override
+  Future<bool> musicaAccion(String accion) async => true;
+  @override
+  Future<bool> permisoMusica() async => true;
   @override
   Future<bool> widgetDisponible() async => conSerie && conWidget;
   @override
@@ -100,6 +128,61 @@ class SistemaFalso implements Sistema {
   Future<void> widgetQuitar() async {}
   @override
   Stream<String> get eventos => eventosCtl.stream;
+}
+
+int _ms(DateTime d) => d.millisecondsSinceEpoch;
+
+/// El resumen de Serie JB, INVENTADO (como el de las maquetas), para el 23/12/2026 a las 9:40.
+Map<String, Object> resumenInventado() {
+  final ahora = horaFija();
+  Map<String, Object> ev(String t, String titulo, [String hora = '', String donde = '', String con = '', String fin = '']) =>
+      {'t': t, 'titulo': titulo, if (hora.isNotEmpty) 'hora': hora, if (fin.isNotEmpty) 'fin': fin, if (donde.isNotEmpty) 'donde': donde, if (con.isNotEmpty) 'con': con, 'aviso': true};
+  return {
+    'v': 1,
+    'generado': _ms(ahora),
+    'dias': {
+      '2026-12-02': [ev('t', 'Instalación inventada', '09:00')],
+      '2026-12-04': [ev('t', 'Revisión inventada', '11:00')],
+      '2026-12-08': [ev('f', 'Inmaculada Concepción de María')],
+      '2026-12-09': [ev('c', 'Amiga Inventada')],
+      '2026-12-10': [ev('t', 'Tablero de ejemplo', '10:00')],
+      '2026-12-14': [ev('r', 'Pagar la luz')],
+      '2026-12-19': [ev('t', 'Trabajo inventado', '08:30')],
+      '2026-12-23': [
+        ev('t', 'Revisar medidor', '08:00', 'Calle Inventada 45', '', '09:00'),
+        ev('t', 'Cambio de tablero seccional', '10:00', 'Calle Falsa 123', 'Clienta Inventada'),
+        ev('r', 'Comprar térmicas y disyuntor', '18:30'),
+      ],
+      '2026-12-24': [ev('t', 'Cambio de tablero', '10:00', 'Calle Falsa 200'), ev('t', 'Instalación de tira LED', '15:00', 'Avenida Inventada 9')],
+      '2026-12-25': [ev('f', 'Navidad')],
+      '2026-12-26': [ev('t', 'Presupuesto en obra', '09:00')],
+      '2026-12-28': [
+        {'t': 'c', 'titulo': 'Primo Inventado (cumple 30)', 'cumple': 30, 'aviso': false}
+      ],
+      '2026-12-30': [ev('t', 'Mantenimiento inventado', '14:00')],
+    },
+    'ultimos': [
+      {'app': 'trabajo', 'titulo': 'Jornada del 22/12 · Trabajos Propios', 'detalle': 'Editada · \$61.000', 'cuando': _ms(ahora) - 12 * 60000, 'ir': 'jornada:j1'},
+      {'app': 'presupuestos', 'titulo': 'Presupuesto «Tablero seccional»', 'detalle': 'Enviado · \$159.972', 'cuando': _ms(ahora) - 65 * 60000, 'ir': 'presupuesto:p1'},
+      {'app': 'gastos', 'titulo': 'Materiales eléctricos', 'detalle': 'Gasto · \$18.500', 'cuando': _ms(DateTime(2026, 12, 22, 18)), 'ir': 'movimiento:g1'},
+    ],
+    'aCobrar': 2,
+    'sinRespuesta': [
+      {'id': 'p1', 'titulo': 'Tablero seccional', 'cliente': 'Clienta Inventada', 'total': 159972, 'enviado': _ms(DateTime(2026, 12, 16, 11))}
+    ],
+    'gastos': {
+      '2026-12': {
+        'total': 120000,
+        'porCat': {'MATERIALES': 70000, 'COMIDA AFUERA': 50000},
+        'porDia': {'5': 50000, '20': 70000}
+      },
+      '2026-11': {
+        'total': 150000,
+        'porCat': {'COMIDA AFUERA': 90000, 'MATERIALES': 60000},
+        'porDia': {'3': 80000, '18': 56000, '28': 14000}
+      },
+    },
+  };
 }
 
 /// GitHub: Serie JB tiene la 1.0.33 (hay versión nueva), Música JB la 1.0.12 (al día).

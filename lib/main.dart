@@ -11,6 +11,8 @@
 //     apps.dart              apps instaladas, íconos, dock de fábrica, la hora y los textos de fecha.
 //     jb.dart                las apps JB: cómo se reconocen, cuáles faltan, versiones de GitHub.
 //     clima.dart             el clima (Open-Meteo, CABA de fábrica).
+//     resumen.dart           el resumen de SOLO LECTURA de Serie JB (agenda, últimos, avisos) y
+//                            «Ahora suena».
 //   lib/estilo/
 //     paletas.dart           los colores y letras de Circuito, Arcano y Rúnico (claro y oscuro).
 //     fondos.dart            los fondos animados de cada estilo.
@@ -36,6 +38,7 @@ import 'datos/ajustes.dart';
 import 'datos/apps.dart';
 import 'datos/clima.dart';
 import 'datos/jb.dart';
+import 'datos/resumen.dart';
 import 'datos/sistema.dart';
 import 'estilo/paletas.dart';
 import 'ui/comunes.dart';
@@ -68,12 +71,19 @@ class _LauncherJbState extends State<LauncherJb> {
   late final EstadoJb _jb = EstadoJb(widget.sistema, widget.ajustes, cliente: widget.cliente);
   late final Clima _clima = Clima(widget.ajustes, cliente: widget.cliente);
   late final Ahora _ahora = Ahora(fuente: widget.reloj);
+  late final Resumen _resumen = Resumen(widget.sistema);
+  late final AhoraSuena _musica = AhoraSuena(widget.sistema);
 
   @override
   void initState() {
     super.initState();
-    _lanzador.alCambiarApps = _jb.revisarInstaladas;
+    _lanzador.alCambiarApps = () {
+      _jb.revisarInstaladas();
+      _resumen.cargar();
+    };
     _lanzador.iniciar();
+    _resumen.iniciar(_lanzador.eventos);
+    _musica.iniciar(_lanzador.eventos);
     _jb.iniciar();
     _clima.iniciar();
   }
@@ -84,6 +94,8 @@ class _LauncherJbState extends State<LauncherJb> {
     _jb.dispose();
     _clima.dispose();
     _ahora.dispose();
+    _resumen.dispose();
+    _musica.dispose();
     super.dispose();
   }
 
@@ -91,7 +103,7 @@ class _LauncherJbState extends State<LauncherJb> {
   Widget build(BuildContext context) {
     final a = widget.ajustes;
     return ListenableBuilder(
-      listenable: Listenable.merge([a, _ahora, _lanzador, _jb, _clima]),
+      listenable: Listenable.merge([a, _ahora, _lanzador, _jb, _clima, _resumen]),
       builder: (c, _) {
         final p = paletaDe(a.estilo, a.tema, _ahora.valor);
         return Lj(
@@ -100,6 +112,8 @@ class _LauncherJbState extends State<LauncherJb> {
           jb: _jb,
           clima: _clima,
           ahora: _ahora,
+          resumen: _resumen,
+          musica: _musica,
           paleta: p,
           child: MaterialApp(
             title: 'Launcher JB',

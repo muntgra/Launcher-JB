@@ -1,6 +1,7 @@
 // Pruebas de uso: lo que pasa al tocar, deslizar y mantener apretado.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:launcher_jb/ui/inicio.dart';
 
 import 'ayuda.dart';
 import 'montar.dart';
@@ -18,11 +19,37 @@ void main() {
     expect(find.bySemanticsLabel('Mercado Pago'), findsOneWidget);
   });
 
-  testWidgets('Panel JB: avisa la versión nueva y las que faltan, y ofrece descargarlas', (t) async {
+  testWidgets('Panel JB · Hoy: tus apps, ahora suena, la agenda de hoy y lo último que tocaste', (t) async {
     final (_, s) = await montar(t, pagina: 'panel');
-    expect(find.text('Serie JB: versión nueva'), findsOneWidget);
-    expect(find.text('Falta Música JB Nube'), findsOneWidget);
-    expect(find.text('Falta Reseñas JB'), findsOneWidget);
+    expect(find.text('TUS APPS JB'), findsOneWidget);
+    expect(find.text('Tema Inventado'), findsOneWidget);
+    expect(find.text('2 de 3'), findsOneWidget); // ya pasó «Revisar medidor»
+    expect(find.text('Cambio de tablero seccional'), findsOneWidget);
+    expect(find.text('Jornada del 22/12 · Trabajos Propios'), findsOneWidget);
+    expect(find.text('12 min'), findsOneWidget);
+    await t.tap(find.text('Jornada del 22/12 · Trabajos Propios'));
+    await t.pump();
+    expect(s.abiertasCon.last.$1, 'com.boccanera.seriejb.Trabajo');
+    expect(s.abiertasCon.last.$2, {'ir': 'jornada:j1'});
+  });
+
+  testWidgets('Panel JB · Para vos: trabajos de mañana, presupuesto sin respuesta, cumpleaños, gastos y versiones', (t) async {
+    final (_, s) = await montar(t, pagina: 'panel', ajustes: {'panel.pestana': 'paravos'});
+    expect(find.text('Mañana tenés 2 trabajos'), findsOneWidget);
+    expect(find.text('«Tablero seccional» sigue sin respuesta'), findsOneWidget);
+    expect(find.text('Cumpleaños de Primo Inventado'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Gastaste 12 % menos que en noviembre'), 300);
+    expect(find.text('Gastaste 12 % menos que en noviembre'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Hay una versión nueva: 1.0.33'), 300);
+    expect(find.text('Hay una versión nueva: 1.0.33'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Falta Reseñas JB'), 300);
+    await t.tap(find.text('Falta Reseñas JB'));
+    await t.pump();
+    expect(s.urls, isEmpty);
+  });
+
+  testWidgets('Panel JB: una app que no está explica qué es y ofrece descargarla', (t) async {
+    final (_, s) = await montar(t, pagina: 'panel');
     await t.tap(find.bySemanticsLabel('Reseñas, no instalada'));
     await t.pumpAndSettle();
     expect(find.text('No está instalada en este celular'), findsOneWidget);
@@ -36,6 +63,37 @@ void main() {
     await t.tap(find.bySemanticsLabel('Gastos'));
     await t.pump();
     expect(s.abiertas.last, 'com.boccanera.seriejb.Gastos');
+  });
+
+  testWidgets('Calendario: el mes, la leyenda y hoy y lo próximo; tocar un día lo muestra', (t) async {
+    final (_, s) = await montar(t, pagina: 'calendario');
+    expect(find.text('Diciembre'), findsOneWidget);
+    expect(find.text('HOY Y LO PRÓXIMO'), findsOneWidget);
+    expect(find.text('Cambio de tablero seccional'), findsOneWidget);
+    expect(find.text('Revisar medidor'), findsNothing); // ya pasó
+    await t.tap(find.text('25'));
+    await t.pump();
+    expect(find.textContaining('VIERNES 25'), findsOneWidget);
+    expect(find.text('Navidad'), findsOneWidget);
+    await t.tap(find.text('Evento'));
+    await t.pump();
+    expect(s.abiertasCon.last.$2, {'dia': '2026-12-25'});
+  });
+
+  testWidgets('el dock se ve en el inicio y no en el Calendario', (t) async {
+    await montar(t, pagina: 'calendario');
+    final op = t.widget<Opacity>(find.ancestor(of: find.byType(Dock), matching: find.byType(Opacity)).first);
+    expect(op.opacity, 0);
+  });
+
+  testWidgets('si no es la pantalla de inicio: pide elegirlo una vez y deja un cartel', (t) async {
+    final (a, s) = await montar(t, sistema: SistemaFalso(esElInicio: false));
+    expect(s.pedidosInicio, 1);
+    expect(a.inicioPedido, isTrue);
+    expect(find.textContaining('Todavía no es tu pantalla de inicio'), findsOneWidget);
+    await t.tap(find.text('Elegir'));
+    await t.pump();
+    expect(s.pedidosInicio, 2);
   });
 
   testWidgets('deslizar hacia arriba abre el cajón; el buscador ignora tildes', (t) async {
@@ -94,7 +152,12 @@ void main() {
   testWidgets('Calendario sin Serie JB: ofrece descargarla', (t) async {
     await montar(t, pagina: 'calendario', sistema: SistemaFalso(conSerie: false));
     expect(find.text('Tus trabajos agendados, acá'), findsOneWidget);
-    expect(find.textContaining('Diciembre', findRichText: true), findsOneWidget);
+    expect(find.text('Diciembre'), findsOneWidget);
+  });
+
+  testWidgets('el inicio muestra el próximo evento al lado de la alarma', (t) async {
+    await montar(t);
+    expect(find.text('10:00 · Cambio de tablero seccional'), findsOneWidget);
   });
 
   testWidgets('Ajustes: cambiar de estilo se ve al instante', (t) async {

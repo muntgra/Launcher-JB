@@ -15,14 +15,18 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../datos/apps.dart';
+import '../datos/resumen.dart';
 import '../estilo/fondos.dart';
 import '../estilo/paletas.dart';
 import 'comunes.dart';
 
 class RelojInicio extends StatelessWidget {
-  const RelojInicio({super.key, required this.ahora, this.alarma, this.faseFija});
+  const RelojInicio({super.key, required this.ahora, this.alarma, this.evento, this.faseFija});
   final DateTime ahora;
   final DateTime? alarma;
+
+  /// El próximo evento de la agenda (Serie JB), al lado de la alarma: «10:00 · Cambio de tablero».
+  final (DateTime, EventoR)? evento;
   final double? faseFija;
 
   @override
@@ -73,7 +77,14 @@ class RelojInicio extends StatelessWidget {
       GestureDetector(onTap: lj.sistema.abrirAlarmas, child: FittedBox(fit: BoxFit.scaleDown, child: num)),
       Padding(padding: const EdgeInsets.only(top: 6), child: pie),
       if (a.clima) const Padding(padding: EdgeInsets.only(top: 16), child: ChipClima()),
-      if (a.alarma && alarma != null) Padding(padding: const EdgeInsets.only(top: 12), child: _Alarma(alarma!, ahora)),
+      if ((a.alarma && alarma != null) || evento != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Wrap(alignment: WrapAlignment.center, spacing: 22, runSpacing: 6, children: [
+            if (a.alarma && alarma != null) _Alarma(alarma!, ahora),
+            if (evento != null) _Proximo(evento!.$1, evento!.$2, ahora),
+          ]),
+        ),
     ]);
   }
 }
@@ -95,6 +106,30 @@ class _Alarma extends StatelessWidget {
         Icon(Icons.alarm_rounded, size: 15, color: p.suave),
         const SizedBox(width: 6),
         Text('$cuando$h:$m${ampm.isEmpty ? '' : ' $ampm'}', style: p.texto(13, peso: FontWeight.w600, color: p.suave)),
+      ]),
+    );
+  }
+}
+
+/// El próximo evento de la agenda (tocar abre Calendario JB en ese día).
+class _Proximo extends StatelessWidget {
+  const _Proximo(this.dia, this.e, this.ahora);
+  final DateTime dia, ahora;
+  final EventoR e;
+  @override
+  Widget build(BuildContext context) {
+    final lj = Lj.of(context);
+    final p = lj.paleta;
+    final manana = dia.day != ahora.day ? 'mañana ' : '';
+    return GestureDetector(
+      onTap: () => abrirEnSerie(lj.sistema, 'dia:${isoDe(dia)}'),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.event_rounded, size: 15, color: colorTipo(p, e.tipo)),
+        const SizedBox(width: 6),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 230),
+          child: Text('$manana${e.hora} · ${e.titulo}', maxLines: 1, overflow: TextOverflow.ellipsis, style: p.texto(13, peso: FontWeight.w600, color: p.suave)),
+        ),
       ]),
     );
   }

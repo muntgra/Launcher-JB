@@ -18,15 +18,7 @@ Route<void> rutaCajon(Lj lj, VoidCallback abrirAjustes) => PageRouteBuilder<void
       barrierColor: Colors.transparent,
       transitionDuration: const Duration(milliseconds: 280),
       reverseTransitionDuration: const Duration(milliseconds: 220),
-      pageBuilder: (c, a, b) => Lj(
-        ajustes: lj.ajustes,
-        lanzador: lj.lanzador,
-        jb: lj.jb,
-        clima: lj.clima,
-        ahora: lj.ahora,
-        paleta: lj.paleta,
-        child: Cajon(abrirAjustes: abrirAjustes),
-      ),
+      pageBuilder: (c, a, b) => lj.con(child: Cajon(abrirAjustes: abrirAjustes)),
       transitionsBuilder: (c, a, b, hijo) {
         final curva = CurvedAnimation(parent: a, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
         return FadeTransition(opacity: curva, child: SlideTransition(position: Tween(begin: const Offset(0, .12), end: Offset.zero).animate(curva), child: hijo));

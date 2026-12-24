@@ -67,16 +67,11 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
   Widget build(BuildContext context) {
     final b = widget.base;
     return ListenableBuilder(
-      listenable: Listenable.merge([b.ajustes, b.jb, b.lanzador, b.clima]),
+      listenable: Listenable.merge([b.ajustes, b.jb, b.lanzador, b.clima, b.resumen, b.musica]),
       builder: (c, _) {
         final a = b.ajustes;
         final p = paletaDe(a.estilo, a.tema, b.ahora.valor);
-        return Lj(
-          ajustes: a,
-          lanzador: b.lanzador,
-          jb: b.jb,
-          clima: b.clima,
-          ahora: b.ahora,
+        return b.con(
           paleta: p,
           child: Theme(
             data: p.tema,
@@ -108,7 +103,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
               Text(p.circuito ? 'Ajustes' : 'AJUSTES',
                   style: p.circuito ? p.texto(26, peso: FontWeight.w300) : TextStyle(fontFamily: 'Cinzel', fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: 3, color: p.fuerte)),
             ]),
-            if (_esInicio == false) ...[const SizedBox(height: 8), _AvisoInicio(alTocar: lj.sistema.ajustesInicio)],
+            if (_esInicio == false) ...[const SizedBox(height: 8), _AvisoInicio(alTocar: _elegirInicio)],
             const TituloGrupo('Estilo'),
             for (final e in nombresEstilo.keys) _TarjetaEstilo(e, elegido: a.estilo == e, alElegir: () => a.estilo = e),
             const TituloGrupo('Tema'),
@@ -163,8 +158,27 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
             Vidrio(
               padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Interruptor('Panel JB a la izquierda', a.panel, (v) => a.panel = v, detalle: 'Tus apps JB, versiones nuevas y las que faltan'),
-                Interruptor('Calendario a la derecha', a.calendario, (v) => a.calendario = v, detalle: 'El mes y la agenda de Serie JB'),
+                Interruptor('Panel JB a la izquierda', a.panel, (v) => a.panel = v, detalle: 'Tus apps JB, tu día (Hoy) y tus avisos (Para vos)'),
+                const SizedBox(height: 6),
+                Text('Calendario a la derecha', style: p.texto(15, peso: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Opciones({'completo': 'Completo', 'widget': 'Widget en una página', 'apagado': 'Apagado'}, a.calendario ? a.calendarioModo : 'apagado', (v) {
+                  if (v == 'apagado') {
+                    a.calendario = false;
+                  } else {
+                    a.calendarioModo = v;
+                    a.calendario = true;
+                  }
+                }),
+                const SizedBox(height: 6),
+                Text(
+                    !a.calendario
+                        ? 'Sin pantalla de Calendario.'
+                        : a.calendarioModo == 'widget'
+                            ? 'El widget del Calendario JB de Serie JB, en toda la pantalla.'
+                            : 'El mes con los puntitos de cada día y «Hoy y lo próximo», con tu agenda de Serie JB.',
+                    style: p.texto(12.5, color: p.tenue, alto: 1.35)),
+                const SizedBox(height: 8),
                 const SizedBox(height: 6),
                 Text('Reloj', style: p.texto(15, peso: FontWeight.w600)),
                 const SizedBox(height: 8),
@@ -194,6 +208,10 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
             Vidrio(
               padding: const EdgeInsets.fromLTRB(16, 8, 10, 12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _Fila('Tu agenda de Serie JB', _textoResumen(lj.resumen.estado), Icons.event_note_rounded, null),
+                _Fila('Ahora suena', lj.musica.permiso ? 'Con permiso: el Panel muestra lo que está sonando' : 'Falta el «Acceso a notificaciones» (solo para ver qué suena)',
+                    Icons.music_note_rounded, lj.musica.permiso ? null : lj.sistema.permisoMusica,
+                    accion: lj.musica.permiso ? null : 'Permitir'),
                 Interruptor('Avisar las versiones nuevas', a.avisarVersiones, (v) => a.avisarVersiones = v, detalle: 'Se fija en GitHub al abrir y cada 6 horas'),
                 for (final prod in productosJb) _FilaVersion(prod),
                 const SizedBox(height: 8),
@@ -212,7 +230,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
                             ? 'Launcher JB es tu pantalla de inicio'
                             : 'Todavía no está elegido',
                     Icons.home_outlined,
-                    lj.sistema.ajustesInicio,
+                    _elegirInicio,
                     accion: 'Cambiar'),
                 const SizedBox(height: 10),
                 Text('Para volver al launcher de fábrica, elegilo en «Pantalla de inicio» o desinstalá Launcher JB: Android vuelve solo al de siempre.',
@@ -229,6 +247,20 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
       ]),
     );
   }
+
+  Future<void> _elegirInicio() async {
+    final es = await widget.base.sistema.pedirInicio();
+    if (mounted) setState(() => _esInicio = es);
+  }
+
+  static String _textoResumen(String e) => switch (e) {
+        'ok' => 'Conectada: el Panel y el Calendario muestran tu agenda (solo lectura)',
+        'noInstalada' => 'Serie JB no está instalada',
+        'viejo' => 'Actualizá Serie JB para ver tu agenda acá',
+        'sinPermiso' => 'Sin permiso: desinstalá y volvé a instalar Launcher JB (después de actualizar Serie JB)',
+        'cargando' => 'Leyendo…',
+        _ => 'No se pudo leer: abrí Serie JB una vez',
+      };
 
   Future<void> _elegirCiudad(BuildContext context) {
     final lj = Lj.of(context);

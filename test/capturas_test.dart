@@ -81,4 +81,21 @@ void main() {
     await montar(t, ajustes: {'estilo': 'circuito', 'tema': 'claro'}, pagina: 'panel', sistema: SistemaFalso(conSerie: false));
     await foto(t, 'circuito_claro_panel_sin_serie');
   });
+
+  for (final estilo in ['circuito', 'arcano', 'runico']) {
+    testWidgets('$estilo panel para vos', (t) async {
+      await montar(t, ajustes: {'estilo': estilo, 'tema': 'oscuro', 'panel.pestana': 'paravos'}, pagina: 'panel');
+      await foto(t, '${estilo}_oscuro_paravos');
+    });
+  }
+
+  testWidgets('todavía no es la pantalla de inicio', (t) async {
+    await montar(t, ajustes: {'estilo': 'circuito', 'tema': 'oscuro', 'inicio.pedido': true}, sistema: SistemaFalso(esElInicio: false));
+    await foto(t, 'circuito_no_es_inicio');
+  });
+
+  testWidgets('sin permiso de música y sin Serie JB en el calendario', (t) async {
+    await montar(t, ajustes: {'estilo': 'runico', 'tema': 'claro'}, pagina: 'calendario', sistema: SistemaFalso(conSerie: false, conPermisoMusica: false));
+    await foto(t, 'runico_claro_calendario_sin_serie');
+  });
 }

@@ -42,6 +42,9 @@ class _RaizState extends State<Raiz> with WidgetsBindingObserver {
   double _tirar = 0;
   Timer? _cadaMinuto;
 
+  /// ¿Launcher JB es la pantalla de inicio? (null = todavía no se sabe)
+  bool? _esInicio;
+
   List<String> _lista(Lj lj) => [if (lj.ajustes.panel) 'panel', 'inicio', if (lj.ajustes.calendario) 'calendario'];
 
   @override
@@ -56,8 +59,13 @@ class _RaizState extends State<Raiz> with WidgetsBindingObserver {
     final lj = Lj.of(context);
     _sub ??= lj.lanzador.eventos.listen((e) {
       if (e == 'inicio') _volverAlInicio();
+      if (e == 'ajustes') {
+        _volverAlInicio();
+        _abrirAjustes();
+      }
     });
     if (_cadaMinuto == null) {
+      _arranque();
       _leerAlarma();
       _cadaMinuto = Timer.periodic(const Duration(minutes: 1), (_) => _leerAlarma());
     }
@@ -79,8 +87,37 @@ class _RaizState extends State<Raiz> with WidgetsBindingObserver {
       final lj = Lj.of(context);
       lj.ahora.refrescar();
       lj.jb.revisarInstaladas();
+      lj.resumen.cargar();
+      lj.musica.actualizar();
       _leerAlarma();
+      _revisarInicio();
     }
+  }
+
+  /// Al abrir: si se tocó el ícono «Launcher JB» del cajón, los Ajustes; y si todavía no es la
+  /// pantalla de inicio, la ventanita de Android para elegirlo (sola, una vez; después queda el
+  /// cartel arriba del reloj y el botón en Ajustes).
+  Future<void> _arranque() async {
+    final lj = Lj.of(context);
+    final s = lj.sistema;
+    if (await s.intentInicial() == 'ajustes' && mounted) _abrirAjustes();
+    final es = await s.esInicio();
+    if (!mounted) return;
+    setState(() => _esInicio = es);
+    if (!es && !lj.ajustes.inicioPedido) {
+      lj.ajustes.inicioPedido = true;
+      _elegirInicio();
+    }
+  }
+
+  Future<void> _revisarInicio() async {
+    final es = await Lj.of(context).sistema.esInicio();
+    if (mounted && es != _esInicio) setState(() => _esInicio = es);
+  }
+
+  Future<void> _elegirInicio() async {
+    final es = await Lj.of(context).sistema.pedirInicio();
+    if (mounted) setState(() => _esInicio = es);
   }
 
   Future<void> _leerAlarma() async {
@@ -127,7 +164,10 @@ class _RaizState extends State<Raiz> with WidgetsBindingObserver {
       _forma = forma;
     }
     final nav = MediaQuery.viewPaddingOf(context).bottom;
+    // El inicio deja lugar para la franja entera (búsqueda, dock y puntitos); el Panel y el
+    // Calendario, solo para los puntitos (ahí el dock no se muestra, como en las maquetas).
     final abajo = nav + alturaFranja(a.dock, a.busqueda, lista.length > 1);
+    final abajoOtras = nav + alturaFranja(false, false, lista.length > 1);
     final estilo = SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       systemNavigationBarColor: Colors.transparent,
@@ -180,13 +220,13 @@ class _RaizState extends State<Raiz> with WidgetsBindingObserver {
                   children: [
                     for (final cual in lista)
                       (switch (cual) {
-                        'panel' => PantallaPanel(abajo: abajo),
-                        'calendario' => PantallaCalendario(abajo: abajo),
+                        'panel' => PantallaPanel(abajo: abajoOtras, abrirCajon: _abrirCajon),
+                        'calendario' => PantallaCalendario(abajo: abajoOtras),
                         _ => _GestosInicio(
                             alSubir: _abrirCajon,
                             alBajar: lj.sistema.bajarNotificaciones,
                             alMantener: _abrirAjustes,
-                            child: PantallaInicio(abajo: abajo, alarma: _alarma, faseFija: widget.faseFija),
+                            child: PantallaInicio(abajo: abajo, alarma: _alarma, faseFija: widget.faseFija, noEsInicio: _esInicio == false, elegirInicio: _elegirInicio),
                           ),
                       }),
                   ],
@@ -210,6 +250,7 @@ class _RaizState extends State<Raiz> with WidgetsBindingObserver {
                   builder: (c, v, _) => FranjaAbajo(
                     pagina: v,
                     paginas: lista.length,
+                    inicio: inicio,
                     irA: (i) => _paginas?.animateToPage(i, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic),
                   ),
                 ),

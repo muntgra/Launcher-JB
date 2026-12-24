@@ -15,6 +15,14 @@ package com.boccanera.launcherjb
 
 import android.app.Activity
 import android.app.AlarmManager
+import android.app.role.RoleManager
+import android.database.ContentObserver
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
@@ -53,6 +61,19 @@ class MainActivity : FlutterActivity() {
     private var resultadoWidget: MethodChannel.Result? = null
     private var idPendiente = -1
 
+    // ── PANTALLA DE INICIO PREDETERMINADA ───────────────────────────────────────────────
+    private var resultadoRol: MethodChannel.Result? = null
+
+    // ── RESUMEN DE SERIE JB y «AHORA SUENA» ─────────────────────────────────────────────
+    private var observador: ContentObserver? = null
+    private var sesiones: MediaSessionManager.OnActiveSessionsChangedListener? = null
+    private var controlador: MediaController? = null
+    private val callbackMusica = object : MediaController.Callback() {
+        override fun onPlaybackStateChanged(state: PlaybackState?) { eventos?.success("musica") }
+        override fun onMetadataChanged(metadata: MediaMetadata?) { eventos?.success("musica") }
+        override fun onSessionDestroyed() { eventos?.success("musica") }
+    }
+
     // Transparente: detrás se ve el fondo del celular (Wallpaper Engine incluido).
     override fun getBackgroundMode(): BackgroundMode = BackgroundMode.transparent
 
@@ -89,6 +110,28 @@ class MainActivity : FlutterActivity() {
                     "notificaciones" -> result.success(bajarNotificaciones())
                     "ajustesInicio" -> result.success(lanzar(Intent(Settings.ACTION_HOME_SETTINGS)) || lanzar(Intent(Settings.ACTION_SETTINGS)))
                     "esInicio" -> result.success(esInicio())
+                    "pedirInicio" -> pedirInicio(result)
+                    "intentInicial" -> result.success(if (esAjustes(intent)) "ajustes" else "inicio")
+                    "abrirCon" -> {
+                        val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                            .setComponent(ComponentName(call.argument<String>("paquete") ?: "", call.argument<String>("actividad") ?: ""))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        (call.argument<Map<String, Any?>>("extras") ?: emptyMap()).forEach { (k, v) ->
+                            when (v) {
+                                is String -> i.putExtra(k, v)
+                                is Boolean -> i.putExtra(k, v)
+                                is Int -> i.putExtra(k, v)
+                            }
+                        }
+                        result.success(lanzar(i))
+                    }
+                    "resumen" -> hilo.execute { val r = leerResumen(); runOnUiThread { result.success(r) } }
+                    "musica" -> result.success(musica())
+                    "musicaAccion" -> result.success(musicaAccion(call.argument<String>("accion") ?: ""))
+                    "permisoMusica" -> result.success(
+                        (Build.VERSION.SDK_INT >= 30 && lanzar(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                            .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(this, OyenteMusica::class.java).flattenToString()))) ||
+                            lanzar(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
                     "widgetDisponible" -> result.success(proveedorCalendario() != null)
                     "widgetId" -> result.success(widgetListo())
                     "widgetPreparar" -> prepararWidget(result)
@@ -108,6 +151,8 @@ class MainActivity : FlutterActivity() {
             override fun onListen(arguments: Any?, sink: EventChannel.EventSink?) {
                 eventos = sink
                 escucharApps()
+                escucharResumen()
+                escucharMusica()
             }
             override fun onCancel(arguments: Any?) {
                 eventos = null
@@ -123,6 +168,12 @@ class MainActivity : FlutterActivity() {
         runCatching { widgetHost.startListening() }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // (el permiso de «Ahora suena» pudo haberse dado recién, en los ajustes de Android)
+        if (sesiones == null) escucharMusica()
+    }
+
     override fun onStop() {
         super.onStop()
         runCatching { widgetHost.stopListening() }
@@ -131,11 +182,144 @@ class MainActivity : FlutterActivity() {
     // Botón de inicio con el launcher ya abierto: volver a la pantalla del reloj.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == Intent.ACTION_MAIN) eventos?.success("inicio")
+        setIntent(intent)
+        if (esAjustes(intent)) eventos?.success("ajustes")
+        else if (intent.action == Intent.ACTION_MAIN) eventos?.success("inicio")
+    }
+
+    /// ¿Se abrió con el ícono «Launcher JB» del cajón? (el alias .Ajustes del manifiesto)
+    private fun esAjustes(i: Intent?): Boolean = i?.component?.className?.endsWith(".Ajustes") == true
+
+    /// La ventana del sistema «¿Usar Launcher JB como app de inicio?» (Android 10 o más). Si el
+    /// celular no la tiene (o ya se rechazó), abre los ajustes donde se elige a mano.
+    private fun pedirInicio(result: MethodChannel.Result) {
+        if (esInicio()) { result.success(true); return }
+        if (Build.VERSION.SDK_INT >= 29) {
+            val rm = getSystemService(RoleManager::class.java)
+            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+                try {
+                    resultadoRol = result
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), PEDIR_ROL)
+                    return
+                } catch (e: Exception) {
+                    resultadoRol = null
+                }
+            }
+        }
+        abrirAjustesDeInicio()
+        result.success(false)
+    }
+
+    private fun abrirAjustesDeInicio(): Boolean =
+        lanzar(Intent(Settings.ACTION_HOME_SETTINGS)) ||
+            lanzar(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) ||
+            lanzar(Intent(Settings.ACTION_SETTINGS))
+
+    // ── RESUMEN DE SERIE JB (solo lectura) ───────────────────────────────────────────────
+    /// {estado: "ok" | "sinPermiso" | "noInstalada" | "error", json}
+    private fun leerResumen(): Map<String, Any?> {
+        if (runCatching { packageManager.getPackageInfo(PAQUETE_SERIE, 0) }.isFailure) return mapOf("estado" to "noInstalada")
+        if (checkSelfPermission(PERMISO_RESUMEN) != PackageManager.PERMISSION_GRANTED) return mapOf("estado" to "sinPermiso")
+        return try {
+            contentResolver.query(URI_RESUMEN, null, null, null, null)?.use { c ->
+                if (c.moveToFirst()) mapOf("estado" to "ok", "json" to c.getString(0)) else mapOf("estado" to "error")
+            } ?: mapOf("estado" to "viejo") // Serie JB sin el resumen (versión anterior)
+        } catch (e: SecurityException) {
+            mapOf("estado" to "sinPermiso")
+        } catch (e: Exception) {
+            mapOf("estado" to "error")
+        }
+    }
+
+    private fun escucharResumen() {
+        if (observador != null) return
+        val o = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { eventos?.success("resumen") }
+        }
+        runCatching { contentResolver.registerContentObserver(URI_RESUMEN, true, o) }.onSuccess { observador = o }
+    }
+
+    // ── AHORA SUENA ──────────────────────────────────────────────────────────────────────
+    private fun hayPermisoMusica(): Boolean {
+        val l = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
+        return l.split(":").any { ComponentName.unflattenFromString(it)?.packageName == packageName }
+    }
+
+    private fun escucharMusica() {
+        if (sesiones != null || !hayPermisoMusica()) return
+        val msm = getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
+        val comp = ComponentName(this, OyenteMusica::class.java)
+        val l = MediaSessionManager.OnActiveSessionsChangedListener { lista ->
+            elegir(lista)
+            eventos?.success("musica")
+        }
+        try {
+            msm.addOnActiveSessionsChangedListener(l, comp)
+            sesiones = l
+            elegir(msm.getActiveSessions(comp))
+        } catch (e: SecurityException) {
+            sesiones = null
+        }
+    }
+
+    /// La sesión que importa: la que está sonando; si ninguna, la primera (la más reciente).
+    private fun elegir(lista: List<MediaController>?) {
+        val c = lista?.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: lista?.firstOrNull()
+        if (c?.sessionToken == controlador?.sessionToken) return
+        controlador?.unregisterCallback(callbackMusica)
+        controlador = c
+        c?.registerCallback(callbackMusica, Handler(Looper.getMainLooper()))
+    }
+
+    private fun musica(): Map<String, Any?> {
+        if (!hayPermisoMusica()) return mapOf("permiso" to false)
+        if (sesiones == null) escucharMusica()
+        val c = controlador ?: return mapOf("permiso" to true)
+        val md = c.metadata
+        val st = c.playbackState
+        val arte = md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        val bytes = arte?.let {
+            val esc = Bitmap.createScaledBitmap(it, 192, (192f * it.height / it.width.coerceAtLeast(1)).toInt().coerceAtLeast(1), true)
+            ByteArrayOutputStream().also { o -> esc.compress(Bitmap.CompressFormat.JPEG, 88, o) }.toByteArray()
+        }
+        val nombreApp = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(c.packageName, 0)).toString() }.getOrNull()
+        return mapOf(
+            "permiso" to true,
+            "paquete" to c.packageName,
+            "app" to nombreApp,
+            "titulo" to md?.getString(MediaMetadata.METADATA_KEY_TITLE),
+            "artista" to (md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)),
+            "album" to md?.getString(MediaMetadata.METADATA_KEY_ALBUM),
+            "duracion" to md?.getLong(MediaMetadata.METADATA_KEY_DURATION),
+            "posicion" to st?.position,
+            "velocidad" to st?.playbackSpeed?.toDouble(),
+            "actualizado" to st?.lastPositionUpdateTime,
+            "reloj" to android.os.SystemClock.elapsedRealtime(),
+            "sonando" to (st?.state == PlaybackState.STATE_PLAYING),
+            "arte" to bytes,
+        )
+    }
+
+    private fun musicaAccion(a: String): Boolean {
+        val t = controlador?.transportControls ?: return false
+        when (a) {
+            "play" -> t.play()
+            "pausa" -> t.pause()
+            "siguiente" -> t.skipToNext()
+            "anterior" -> t.skipToPrevious()
+            "abrir" -> return controlador?.sessionActivity?.let { runCatching { it.send() }.isSuccess }
+                ?: abrir(controlador!!.packageName, null)
+            else -> return false
+        }
+        return true
     }
 
     override fun onDestroy() {
         receptor?.let { runCatching { unregisterReceiver(it) } }
+        observador?.let { runCatching { contentResolver.unregisterContentObserver(it) } }
+        sesiones?.let { runCatching { (getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager).removeOnActiveSessionsChangedListener(it) } }
+        controlador?.unregisterCallback(callbackMusica)
         hilo.shutdown()
         super.onDestroy()
     }
@@ -294,6 +478,15 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == PEDIR_ROL) {
+            val r = resultadoRol
+            resultadoRol = null
+            val ok = esInicio()
+            // (rechazado, o HyperOS no mostró la ventana: los ajustes donde se elige a mano)
+            if (!ok) abrirAjustesDeInicio()
+            r?.success(ok)
+            return
+        }
         if (requestCode != PEDIR_WIDGET) return
         val r = resultadoWidget ?: return
         resultadoWidget = null
@@ -343,5 +536,8 @@ class MainActivity : FlutterActivity() {
         private const val ID_HOST = 4126
         private const val PEDIR_WIDGET = 77
         private const val PAQUETE_SERIE = "com.boccanera.seriejb"
+        private const val PEDIR_ROL = 78
+        private const val PERMISO_RESUMEN = "com.boccanera.seriejb.permiso.RESUMEN"
+        private val URI_RESUMEN: Uri = Uri.parse("content://com.boccanera.seriejb.resumen/todo")
     }
 }

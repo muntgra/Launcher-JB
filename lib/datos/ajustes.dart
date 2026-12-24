@@ -73,6 +73,19 @@ class Ajustes extends ChangeNotifier {
   bool get calendario => _b('calendario', true);
   set calendario(bool v) => _ponB('calendario', v);
 
+  /// Cómo es la pantalla del Calendario: 'completo' (el mes, con los puntos de cada día, y «Hoy y lo
+  /// próximo», con los datos de Serie JB) o 'widget' (el widget del Calendario JB, en una página).
+  String get calendarioModo => _s('calendario.modo', 'completo');
+  set calendarioModo(String v) => _ponS('calendario.modo', v);
+
+  /// Ya se mostró una vez, solo, la ventanita de «¿Usar Launcher JB como app de inicio?».
+  bool get inicioPedido => _b('inicio.pedido', false);
+  set inicioPedido(bool v) => _ponB('inicio.pedido', v);
+
+  /// El Panel JB abre en «Hoy» ('hoy') o en «Para vos» ('paravos').
+  String get pestanaPanel => _s('panel.pestana', 'hoy');
+  set pestanaPanel(String v) => _ponS('panel.pestana', v);
+
   /// 'digital' · 'agujas' · 'apagado'
   String get reloj => _s('reloj', 'digital');
   set reloj(String v) => _ponS('reloj', v);

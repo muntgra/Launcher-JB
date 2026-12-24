@@ -6,11 +6,18 @@
            (Google Play lo permite justamente para launchers; acá se instala desde GitHub).
          · REQUEST_DELETE_PACKAGES: el botón «Desinstalar» abre el cartel del sistema (Android
            siempre pregunta; el launcher nunca desinstala solo).
-         · EXPAND_STATUS_BAR: deslizar hacia abajo en el inicio baja las notificaciones. -->
+         · EXPAND_STATUS_BAR: deslizar hacia abajo en el inicio baja las notificaciones.
+         · seriejb.permiso.RESUMEN: leer el resumen de SOLO LECTURA que comparte Serie JB (agenda,
+           lo último que tocaste, avisos). Es de nivel FIRMA: Android lo da solo porque el launcher
+           está firmado con la misma llave que Serie JB.
+         · «Acceso a notificaciones» (OyenteMusica, abajo): NO es un permiso que se pida al
+           instalar; lo prendés vos en los ajustes de Android, si querés la tarjeta «Ahora suena».
+           El launcher lo usa SOLO para saber qué está sonando y poder pausar o pasar de tema. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <uses-permission android:name="com.boccanera.seriejb.permiso.RESUMEN" />
 
     <application
         android:label="@string/app_name"
@@ -42,12 +49,32 @@
                 <category android:name="android.intent.category.HOME"/>
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
-            <!-- también con su ícono en el cajón (por si se usa otro inicio y se quiere abrir) -->
+        </activity>
+        <!-- EL ÍCONO «Launcher JB» del cajón abre los AJUSTES (MainActivity lo reconoce por este
+             nombre). Así los ajustes siempre se encuentran, y si todavía no es la pantalla de
+             inicio, ahí mismo se elige. -->
+        <activity-alias
+            android:name=".Ajustes"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <!-- «Ahora suena»: Android solo deja ver qué está sonando a un «oyente de notificaciones»
+             que el usuario habilitó a mano. No lee ni guarda notificaciones. -->
+        <service
+            android:name=".OyenteMusica"
+            android:exported="true"
+            android:label="Launcher JB · Ahora suena"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
@@ -65,5 +92,6 @@
             <action android:name="android.speech.action.WEB_SEARCH" />
         </intent>
         <package android:name="com.google.android.googlequicksearchbox" />
+        <provider android:authorities="com.boccanera.seriejb.resumen" />
     </queries>
 </manifest>

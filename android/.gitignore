@@ -17,4 +17,4 @@ key.properties
 
 # La firma fija del launcher SÍ va en el repositorio (decisión del dueño: clave de depuración
 # pública, para poder actualizar sin desinstalar). Ver firma.properties.
-!app/firma-launcherjb.jks
+!app/firma-seriejb.jks

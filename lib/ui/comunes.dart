@@ -20,16 +20,23 @@ import '../datos/ajustes.dart';
 import '../datos/apps.dart';
 import '../datos/clima.dart';
 import '../datos/jb.dart';
+import '../datos/resumen.dart';
 import '../datos/sistema.dart';
 import '../estilo/paletas.dart';
 
 class Lj extends InheritedWidget {
-  const Lj({super.key, required this.ajustes, required this.lanzador, required this.jb, required this.clima, required this.ahora, required this.paleta, required super.child});
+  const Lj({super.key, required this.ajustes, required this.lanzador, required this.jb, required this.clima, required this.ahora, required this.resumen, required this.musica, required this.paleta, required super.child});
+
+  /// El mismo acceso, con otra paleta u otro hijo (hojas, cajón, ajustes).
+  Lj con({required Widget child, Paleta? paleta}) =>
+      Lj(ajustes: ajustes, lanzador: lanzador, jb: jb, clima: clima, ahora: ahora, resumen: resumen, musica: musica, paleta: paleta ?? this.paleta, child: child);
   final Ajustes ajustes;
   final Lanzador lanzador;
   final EstadoJb jb;
   final Clima clima;
   final Ahora ahora;
+  final Resumen resumen;
+  final AhoraSuena musica;
   final Paleta paleta;
 
   Sistema get sistema => lanzador.sistema;
@@ -321,13 +328,7 @@ Future<T?> hoja<T>(BuildContext context, Widget Function(BuildContext) contenido
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     barrierColor: Colors.black.withValues(alpha: p.oscuro ? .45 : .25),
-    builder: (c) => Lj(
-      ajustes: lj.ajustes,
-      lanzador: lj.lanzador,
-      jb: lj.jb,
-      clima: lj.clima,
-      ahora: lj.ahora,
-      paleta: p,
+    builder: (c) => lj.con(
       child: Theme(
         data: p.tema,
         child: SafeArea(
@@ -480,3 +481,48 @@ class Opciones<T> extends StatelessWidget {
     ]);
   }
 }
+
+/// Una tarjeta de las maquetas: vidrio con su encabezado ADENTRO (ícono chico, título en
+/// mayúsculas y algo a la derecha, como «2 de 5»).
+class Tarjeta extends StatelessWidget {
+  const Tarjeta({super.key, required this.titulo, required this.child, this.icono, this.derecha, this.padding = const EdgeInsets.fromLTRB(16, 14, 16, 16)});
+  final String titulo;
+  final Widget child;
+  final Widget? icono, derecha;
+  final EdgeInsets padding;
+  @override
+  Widget build(BuildContext context) {
+    final p = Lj.of(context).paleta;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Vidrio(
+        padding: padding,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            if (icono != null) ...[SizedBox(width: 20, height: 20, child: icono), const SizedBox(width: 10)],
+            if (icono == null && p.arcano) Text('✦  ', style: TextStyle(color: p.acento, fontSize: 10)),
+            if (icono == null && p.runico) Text('᛫  ', style: TextStyle(fontFamily: 'Runic', color: p.acento, fontSize: 14)),
+            Expanded(child: Text(titulo.toUpperCase(), style: p.tituloGrupo.copyWith(color: p.suave))),
+            ?derecha,
+          ]),
+          const SizedBox(height: 12),
+          child,
+        ]),
+      ),
+    );
+  }
+}
+
+/// El color de cada tipo de la agenda (los puntos del mes, la barrita de las tarjetas y la leyenda).
+Color colorTipo(Paleta p, String tipo) => switch (tipo) {
+      't' => p.circuito ? const Color(0xFF3B82F6) : p.acento,
+      'c' => const Color(0xFFEC4899),
+      'r' => const Color(0xFFF59E0B),
+      'f' => const Color(0xFF10B981),
+      'a' => const Color(0xFFF59E0B),
+      'e' => p.tenue,
+      _ => const Color(0xFF8B5CF6),
+    };
+
+/// El ícono de la app JB de la que viene algo (resumen de Serie JB).
+AppJb jbPorId(String id) => appsJb.firstWhere((a) => a.id == id, orElse: () => appsJb.first);

@@ -49,6 +49,23 @@ abstract class Sistema {
   Future<bool> ajustesInicio();
   Future<bool> esInicio();
 
+  /// La ventanita del sistema «¿Usar Launcher JB como app de inicio?» (o sus ajustes). true si quedó.
+  Future<bool> pedirInicio();
+
+  /// Con qué se abrió el launcher: 'ajustes' (su ícono del cajón) o 'inicio'.
+  Future<String> intentInicial();
+
+  /// Abre una pantalla de otra app con datos extra (Serie JB: «ir», «dia», «nuevo»).
+  Future<bool> abrirCon(String paquete, String actividad, Map<String, Object> extras);
+
+  /// El resumen de Serie JB: (estado, json). Estados: ok · sinPermiso · noInstalada · viejo · error.
+  Future<(String, String?)> resumen();
+
+  /// «Ahora suena» (mapa de MainActivity.musica) y sus botones: play · pausa · siguiente · anterior · abrir.
+  Future<Map<Object?, Object?>> musica();
+  Future<bool> musicaAccion(String accion);
+  Future<bool> permisoMusica();
+
   /// El widget del Calendario JB (de Serie JB): ¿está disponible?, su número si ya está
   /// autorizado (-1 si no), pedir el permiso una vez, y sacarlo.
   Future<bool> widgetDisponible();
@@ -56,7 +73,8 @@ abstract class Sistema {
   Future<int> widgetPreparar();
   Future<void> widgetQuitar();
 
-  /// «apps» cuando se instala/actualiza/desinstala algo; «inicio» con el botón de inicio.
+  /// «apps» cuando se instala/actualiza/desinstala algo; «inicio» con el botón de inicio;
+  /// «ajustes» con el ícono del cajón; «resumen» cuando Serie JB cambió algo; «musica».
   Stream<String> get eventos;
 }
 
@@ -117,6 +135,26 @@ class CanalSistema implements Sistema {
   Future<bool> ajustesInicio() async => await _l<bool>('ajustesInicio') ?? false;
   @override
   Future<bool> esInicio() async => await _l<bool>('esInicio') ?? false;
+  @override
+  Future<bool> pedirInicio() async => await _l<bool>('pedirInicio') ?? false;
+  @override
+  Future<String> intentInicial() async => await _l<String>('intentInicial') ?? 'inicio';
+  @override
+  Future<bool> abrirCon(String paquete, String actividad, Map<String, Object> extras) async =>
+      await _l<bool>('abrirCon', {'paquete': paquete, 'actividad': actividad, 'extras': extras}) ?? false;
+  @override
+  Future<(String, String?)> resumen() async {
+    final m = await _l<Map<Object?, Object?>>('resumen');
+    return ('${m?['estado'] ?? 'error'}', m?['json'] as String?);
+  }
+
+  @override
+  Future<Map<Object?, Object?>> musica() async => await _l<Map<Object?, Object?>>('musica') ?? const {};
+  @override
+  Future<bool> musicaAccion(String accion) async => await _l<bool>('musicaAccion', {'accion': accion}) ?? false;
+  @override
+  Future<bool> permisoMusica() async => await _l<bool>('permisoMusica') ?? false;
+
   @override
   Future<bool> widgetDisponible() async => await _l<bool>('widgetDisponible') ?? false;
   @override

@@ -27,28 +27,54 @@ double alturaFranja(bool dock, bool busqueda, bool puntos) =>
     12 + (busqueda ? _altoBusqueda + 12 : 0) + (dock ? _altoDock + 10 : 0) + (puntos ? _altoPuntos : 0);
 
 class PantallaInicio extends StatelessWidget {
-  const PantallaInicio({super.key, required this.abajo, required this.alarma, this.faseFija});
+  const PantallaInicio({super.key, required this.abajo, required this.alarma, this.faseFija, this.noEsInicio = false, this.elegirInicio});
 
   /// Lo que ocupa la franja de abajo (más la barra de Android).
   final double abajo;
   final DateTime? alarma;
   final double? faseFija;
 
+  /// Todavía no es la pantalla de inicio: un cartel arriba ofrece elegirlo.
+  final bool noEsInicio;
+  final VoidCallback? elegirInicio;
+
   @override
   Widget build(BuildContext context) {
     final lj = Lj.of(context);
     final a = lj.ajustes;
+    final p = lj.paleta;
     final puestas = [for (final k in a.inicioApps) ?lj.lanzador.porClave(k)];
     final arriba = MediaQuery.viewPaddingOf(context).top;
     return Padding(
       padding: EdgeInsets.only(top: arriba, bottom: abajo),
       child: LayoutBuilder(builder: (c, caja) {
         return Column(children: [
-          SizedBox(height: (caja.maxHeight * .085).clamp(16, 90)),
+          if (noEsInicio)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+              child: GestureDetector(
+                onTap: elegirInicio,
+                child: Vidrio(
+                  radio: 18,
+                  padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                  child: Row(children: [
+                    Icon(Icons.home_rounded, color: p.acento, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text('Todavía no es tu pantalla de inicio: el botón del medio te lleva al launcher de antes.', style: p.texto(12.5, peso: FontWeight.w600, alto: 1.3))),
+                    const SizedBox(width: 8),
+                    BotonAcento('Elegir', chico: true, onTap: elegirInicio),
+                  ]),
+                ),
+              ),
+            ),
+          SizedBox(height: (caja.maxHeight * (noEsInicio ? .04 : .085)).clamp(16, 90)),
           if (a.reloj != 'apagado')
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ListenableBuilder(listenable: lj.ahora, builder: (c, _) => RelojInicio(ahora: lj.ahora.valor, alarma: alarma, faseFija: faseFija)),
+              child: ListenableBuilder(
+                listenable: Listenable.merge([lj.ahora, lj.resumen]),
+                builder: (c, _) => RelojInicio(ahora: lj.ahora.valor, alarma: alarma, evento: a.alarma ? lj.resumen.proximoEvento(lj.ahora.valor) : null, faseFija: faseFija),
+              ),
             ),
           const Spacer(),
           if (puestas.isNotEmpty)
@@ -72,9 +98,13 @@ class PantallaInicio extends StatelessWidget {
 
 /// La franja fija de abajo: búsqueda (si está), dock y puntitos.
 class FranjaAbajo extends StatelessWidget {
-  const FranjaAbajo({super.key, required this.pagina, required this.paginas, required this.irA});
+  const FranjaAbajo({super.key, required this.pagina, required this.paginas, required this.irA, required this.inicio});
   final double pagina;
   final int paginas;
+
+  /// Qué número de pantalla es el inicio: el dock y la búsqueda solo se ven ahí (en el Panel y el
+  /// Calendario se desvanecen y los puntitos bajan a su lugar, como en las maquetas).
+  final int inicio;
   final ValueChanged<int> irA;
 
   @override
@@ -82,12 +112,26 @@ class FranjaAbajo extends StatelessWidget {
     final lj = Lj.of(context);
     final a = lj.ajustes;
     final nav = MediaQuery.viewPaddingOf(context).bottom;
+    final cerca = (1 - (pagina - inicio).abs()).clamp(0.0, 1.0);
+    final resto = (a.dock ? _altoDock + 10 : 0) + (a.busqueda ? _altoBusqueda + 12 : 0);
     return Padding(
       padding: EdgeInsets.only(bottom: nav + 12),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (paginas > 1) SizedBox(height: _altoPuntos, child: _Puntos(pagina: pagina, n: paginas, irA: irA)),
-        if (a.dock) ...[const SizedBox(height: 10), const SizedBox(height: _altoDock, child: Dock())],
-        if (a.busqueda) ...[const SizedBox(height: 12), const SizedBox(height: _altoBusqueda, child: BarraBusqueda())],
+        if (paginas > 1)
+          Transform.translate(
+            offset: Offset(0, resto * (1 - cerca)),
+            child: SizedBox(height: _altoPuntos, child: _Puntos(pagina: pagina, n: paginas, irA: irA)),
+          ),
+        IgnorePointer(
+          ignoring: cerca < .5,
+          child: Opacity(
+            opacity: Curves.easeIn.transform(cerca),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (a.dock) ...[const SizedBox(height: 10), const SizedBox(height: _altoDock, child: Dock())],
+              if (a.busqueda) ...[const SizedBox(height: 12), const SizedBox(height: _altoBusqueda, child: BarraBusqueda())],
+            ]),
+          ),
+        ),
       ]),
     );
   }
