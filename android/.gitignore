@@ -1,0 +1,20 @@
+gradle-wrapper.jar
+/.gradle
+/captures/
+/gradlew
+/gradlew.bat
+/local.properties
+GeneratedPluginRegistrant.java
+.cxx/
+
+# Remember to never publicly share your keystore.
+# See https://flutter.dev/to/reference-keystore
+key.properties
+**/*.keystore
+**/*.jks
+
+
+
+# La firma fija del launcher SÍ va en el repositorio (decisión del dueño: clave de depuración
+# pública, para poder actualizar sin desinstalar). Ver firma.properties.
+!app/firma-launcherjb.jks

@@ -1,0 +1,347 @@
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+//  LAUNCHER JB — la parte de Android (Kotlin)
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+//  La app es Flutter (lib/). Acá está solo lo que Flutter no puede hacer solo:
+//   · canal «launcherjb/sistema» (MethodChannel): listar las apps instaladas, su ícono, abrirlas,
+//     su versión, «Información de la app», «Desinstalar», la próxima alarma, el navegador
+//     predeterminado, la búsqueda de Google (texto, voz y Lens), bajar las notificaciones y el
+//     WIDGET del Calendario JB (alojado con AppWidgetHost);
+//   · canal «launcherjb/eventos» (EventChannel): avisa a Flutter cuando se instala, actualiza o
+//     desinstala una app («apps») y cuando se toca el botón de inicio con el launcher abierto
+//     («inicio»: vuelve a la pantalla del reloj).
+//  Nada de esto lee datos de otras apps: solo lo que Android le muestra a cualquier launcher.
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+package com.boccanera.launcherjb
+
+import android.app.Activity
+import android.app.AlarmManager
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.View
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterActivityLaunchConfigs.BackgroundMode
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMessageCodec
+import io.flutter.plugin.platform.PlatformView
+import io.flutter.plugin.platform.PlatformViewFactory
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
+
+class MainActivity : FlutterActivity() {
+    private var eventos: EventChannel.EventSink? = null
+    private var receptor: BroadcastReceiver? = null
+    private val hilo = Executors.newFixedThreadPool(2)
+
+    // ── WIDGET DEL CALENDARIO (AppWidgetHost) ───────────────────────────────────────────
+    private lateinit var widgetHost: AppWidgetHost
+    private var resultadoWidget: MethodChannel.Result? = null
+    private var idPendiente = -1
+
+    // Transparente: detrás se ve el fondo del celular (Wallpaper Engine incluido).
+    override fun getBackgroundMode(): BackgroundMode = BackgroundMode.transparent
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        widgetHost = AppWidgetHost(applicationContext, ID_HOST)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        val m = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(m, "launcherjb/sistema").setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "apps" -> hilo.execute { val l = listarApps(); runOnUiThread { result.success(l) } }
+                    "icono" -> {
+                        val p = call.argument<String>("paquete") ?: ""
+                        val a = call.argument<String>("actividad")
+                        val tam = call.argument<Int>("tam") ?: 144
+                        hilo.execute { val b = icono(p, a, tam); runOnUiThread { result.success(b) } }
+                    }
+                    "abrir" -> result.success(abrir(call.argument<String>("paquete") ?: "", call.argument<String>("actividad")))
+                    "version" -> result.success(version(call.argument<String>("paquete") ?: ""))
+                    "info" -> result.success(lanzar(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + call.argument<String>("paquete")))))
+                    "desinstalar" -> result.success(lanzar(Intent(Intent.ACTION_DELETE, Uri.parse("package:" + call.argument<String>("paquete")))))
+                    "url" -> result.success(lanzar(Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url")))))
+                    "proximaAlarma" -> {
+                        val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                        result.success(am.nextAlarmClock?.triggerTime)
+                    }
+                    "abrirAlarmas" -> result.success(lanzar(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)))
+                    "navegador" -> result.success(navegador())
+                    "busqueda" -> result.success(busqueda(call.argument<String>("tipo") ?: "texto"))
+                    "notificaciones" -> result.success(bajarNotificaciones())
+                    "ajustesInicio" -> result.success(lanzar(Intent(Settings.ACTION_HOME_SETTINGS)) || lanzar(Intent(Settings.ACTION_SETTINGS)))
+                    "esInicio" -> result.success(esInicio())
+                    "widgetDisponible" -> result.success(proveedorCalendario() != null)
+                    "widgetId" -> result.success(widgetListo())
+                    "widgetPreparar" -> prepararWidget(result)
+                    "widgetQuitar" -> {
+                        val id = guardado()
+                        if (id > 0) widgetHost.deleteAppWidgetId(id)
+                        guardar(-1)
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("error", e.message, null)
+            }
+        }
+        EventChannel(m, "launcherjb/eventos").setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, sink: EventChannel.EventSink?) {
+                eventos = sink
+                escucharApps()
+            }
+            override fun onCancel(arguments: Any?) {
+                eventos = null
+                receptor?.let { runCatching { unregisterReceiver(it) } }
+                receptor = null
+            }
+        })
+        flutterEngine.platformViewsController.registry.registerViewFactory("launcherjb/widget", FabricaWidget())
+    }
+
+    override fun onStart() {
+        super.onStart()
+        runCatching { widgetHost.startListening() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        runCatching { widgetHost.stopListening() }
+    }
+
+    // Botón de inicio con el launcher ya abierto: volver a la pantalla del reloj.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN) eventos?.success("inicio")
+    }
+
+    override fun onDestroy() {
+        receptor?.let { runCatching { unregisterReceiver(it) } }
+        hilo.shutdown()
+        super.onDestroy()
+    }
+
+    // ── APPS ─────────────────────────────────────────────────────────────────────────────
+    private fun listarApps(): List<Map<String, String>> {
+        val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val pm = packageManager
+        return pm.queryIntentActivities(i, 0)
+            .filter { it.activityInfo.packageName != packageName }
+            .map {
+                mapOf(
+                    "paquete" to it.activityInfo.packageName,
+                    "actividad" to it.activityInfo.name,
+                    "nombre" to (it.loadLabel(pm)?.toString() ?: it.activityInfo.packageName),
+                )
+            }
+    }
+
+    private fun icono(paquete: String, actividad: String?, tam: Int): ByteArray? = runCatching {
+        val pm = packageManager
+        val d = if (actividad != null) pm.getActivityIcon(ComponentName(paquete, actividad)) else pm.getApplicationIcon(paquete)
+        val bmp = Bitmap.createBitmap(tam, tam, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        d.setBounds(0, 0, tam, tam)
+        d.draw(c)
+        val out = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+        bmp.recycle()
+        out.toByteArray()
+    }.getOrNull()
+
+    private fun abrir(paquete: String, actividad: String?): Boolean {
+        val i = if (actividad != null) {
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(paquete, actividad))
+        } else {
+            packageManager.getLaunchIntentForPackage(paquete) ?: return false
+        }
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        return lanzar(i)
+    }
+
+    private fun lanzar(i: Intent): Boolean = try {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(i)
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
+
+    /** Versión instalada: {codigo, nombre}, o null si la app no está. */
+    private fun version(paquete: String): Map<String, Any>? = try {
+        val p = packageManager.getPackageInfo(paquete, 0)
+        val codigo = if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else @Suppress("DEPRECATION") p.versionCode.toLong()
+        mapOf("codigo" to codigo, "nombre" to (p.versionName ?: ""))
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun navegador(): Map<String, String>? {
+        val r = packageManager.resolveActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com")), PackageManager.MATCH_DEFAULT_ONLY)
+        val p = r?.activityInfo?.packageName ?: return null
+        if (p == "android") return null // (no hay uno elegido: Android preguntaría)
+        val l = packageManager.getLaunchIntentForPackage(p) ?: return null
+        return mapOf("paquete" to p, "actividad" to (l.component?.className ?: ""))
+    }
+
+    private fun busqueda(tipo: String): Boolean = when (tipo) {
+        "voz" -> lanzar(Intent("android.speech.action.WEB_SEARCH")) ||
+            lanzar(Intent(Intent.ACTION_VOICE_COMMAND))
+        "lens" -> lanzar(Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens")).setPackage("com.google.android.googlequicksearchbox")) ||
+            lanzar(Intent(Intent.ACTION_VIEW, Uri.parse("https://lens.google.com")))
+        else -> lanzar(Intent("android.search.action.GLOBAL_SEARCH")) ||
+            lanzar(Intent(Intent.ACTION_WEB_SEARCH)) ||
+            lanzar(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com")))
+    }
+
+    @Suppress("WrongConstant")
+    private fun bajarNotificaciones(): Boolean = try {
+        val sb = getSystemService("statusbar")
+        sb.javaClass.getMethod("expandNotificationsPanel").invoke(sb)
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun esInicio(): Boolean {
+        val r = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+        return r?.activityInfo?.packageName == packageName
+    }
+
+    private fun escucharApps() {
+        if (receptor != null) return
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: Intent?) {
+                eventos?.success("apps")
+            }
+        }
+        val f = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_EXPORTED) else registerReceiver(r, f)
+        receptor = r
+    }
+
+    // ── WIDGET DEL CALENDARIO JB ─────────────────────────────────────────────────────────
+    //  El widget del mes de Serie JB (com.boccanera.seriejb.WidgetCalendario) se muestra DENTRO de
+    //  la página del Calendario. Android pide permiso una sola vez («¿Permitir que Launcher JB cree
+    //  widgets?»); el número del widget queda guardado y se reusa.
+    private fun proveedorCalendario(): AppWidgetProviderInfo? =
+        AppWidgetManager.getInstance(this).installedProviders.firstOrNull {
+            it.provider.packageName == PAQUETE_SERIE && it.provider.className.endsWith("WidgetCalendario")
+        }
+
+    private fun guardado(): Int = getSharedPreferences("widget", MODE_PRIVATE).getInt("calendario", -1)
+    private fun guardar(id: Int) = getSharedPreferences("widget", MODE_PRIVATE).edit().putInt("calendario", id).apply()
+
+    /** El número del widget si ya está listo (permiso dado y de Serie JB), o -1. */
+    private fun widgetListo(): Int {
+        val id = guardado()
+        if (id <= 0) return -1
+        val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(id) ?: return -1
+        return if (info.provider.packageName == PAQUETE_SERIE) id else -1
+    }
+
+    private fun prepararWidget(result: MethodChannel.Result) {
+        val ya = widgetListo()
+        if (ya > 0) { result.success(ya); return }
+        val prov = proveedorCalendario() ?: run { result.success(-1); return }
+        val id = widgetHost.allocateAppWidgetId()
+        if (AppWidgetManager.getInstance(this).bindAppWidgetIdIfAllowed(id, prov.provider)) {
+            guardar(id)
+            result.success(id)
+            return
+        }
+        resultadoWidget = result
+        idPendiente = id
+        val i = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, prov.provider)
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, PEDIR_WIDGET)
+        } catch (e: Exception) {
+            widgetHost.deleteAppWidgetId(id)
+            resultadoWidget = null
+            result.success(-1)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PEDIR_WIDGET) return
+        val r = resultadoWidget ?: return
+        resultadoWidget = null
+        if (resultCode == Activity.RESULT_OK) {
+            guardar(idPendiente)
+            r.success(idPendiente)
+        } else {
+            widgetHost.deleteAppWidgetId(idPendiente)
+            r.success(-1)
+        }
+        idPendiente = -1
+    }
+
+    /** Dibuja el widget alojado adentro de Flutter (AndroidView «launcherjb/widget»). */
+    private inner class FabricaWidget : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
+        override fun create(context: Context, viewId: Int, args: Any?): PlatformView {
+            val id = ((args as? Map<*, *>)?.get("id") as? Number)?.toInt() ?: guardado()
+            val info = AppWidgetManager.getInstance(this@MainActivity).getAppWidgetInfo(id)
+            val vista: View = if (info != null) {
+                widgetHost.createView(this@MainActivity, id, info).also { v ->
+                    v.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+                        val d = resources.displayMetrics.density
+                        val w = ((r - l) / d).toInt()
+                        val h = ((b - t) / d).toInt()
+                        if (w > 0 && h > 0) {
+                            val o = Bundle().apply {
+                                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, w)
+                                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, w)
+                                putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, h)
+                                putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, h)
+                            }
+                            runCatching { AppWidgetManager.getInstance(this@MainActivity).updateAppWidgetOptions(id, o) }
+                        }
+                    }
+                }
+            } else {
+                View(this@MainActivity)
+            }
+            return object : PlatformView {
+                override fun getView(): View = vista
+                override fun dispose() {}
+            }
+        }
+    }
+
+    companion object {
+        private const val ID_HOST = 4126
+        private const val PEDIR_WIDGET = 77
+        private const val PAQUETE_SERIE = "com.boccanera.seriejb"
+    }
+}

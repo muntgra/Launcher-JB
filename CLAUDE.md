@@ -1,9 +1,10 @@
 # Instrucciones para Claude (y cualquier IA) en este repositorio
 
-**Launcher JB** es una pantalla de inicio (launcher) para Android que diseña Javier Boccanera:
-**la Serie JB hecha launcher**, con todas sus apps «JB» integradas de fábrica (Trabajo, Gastos,
-Presupuestos, Calendario, Música, Reseñas). Le da al celular estilos visuales completos
-(Circuito, Arcano, Rúnico), cada uno en claro y oscuro.
+**Launcher JB** es una pantalla de inicio (launcher) para Android que diseña Javier Boccanera.
+Es **una app aparte, solo para el celular**: las apps «JB» (Serie JB, Música JB, Música JB Nube,
+Reseñas JB) siguen siendo sus propias apps y el launcher las **reconoce instaladas**, avisa las que
+faltan y las versiones nuevas. No guarda datos de esas apps ni sincroniza nada con la PC. Le da al
+celular estilos visuales completos (Circuito, Arcano, Rúnico), cada uno en claro y oscuro.
 
 ## Antes de hacer cualquier cosa
 
@@ -15,8 +16,8 @@ Presupuestos, Calendario, Música, Reseñas). Le da al celular estilos visuales 
 
 ## Estado y reglas
 
-- **Es un CONCEPTO.** No hay código de la app. **No empieces a implementarla hasta que Javier lo
-  pida explícitamente.** Mientras tanto se trabaja sobre la página, las maquetas y CONCEPTO.md.
+- **La app existe desde el 24/12/2026** (Javier pidió crearla). Código en `lib/` y `android/`.
+  Nunca meter adentro el código ni los datos de Serie JB u otras apps JB: se abren como apps.
 - **Prioridad: la estética.** Nada de interfaces genéricas: cada estilo tiene que sentirse propio
   (paleta, tipografía, materiales, animación).
 - **El inicio, libre:** por defecto solo el reloj (con clima) y el dock de cinco **sin rectángulo
@@ -48,10 +49,17 @@ Presupuestos, Calendario, Música, Reseñas). Le da al celular estilos visuales 
   periódicas en `L` ms para que los GIF empalmen sin salto.
 - Después de regenerar, **mirá cada imagen** antes de publicar (superposiciones, textos cortados).
 
-## Cuando llegue el momento de implementar
+## Cómo se trabaja el código
 
-- Flutter, solo Android; compila GitHub Actions y se publica el APK en Releases (mismo sistema que
-  Serie JB: ramas `revisar/…` con pruebas y capturas, y luego `main`).
+- Flutter, solo Android; Flutter no está instalado en las sesiones de Claude: compila y prueba
+  GitHub Actions (`.github/workflows/compilar.yml`). La rama principal es `main` y **no se crean
+  ramas nuevas** (GitHub muestra el cartel de «Compare & pull request»). Cada subida a `main`
+  corre el análisis, las pruebas, las capturas (rama `capturas-pruebas`) y compila el APK; **solo
+  publica una versión en Releases si el asunto del último commit NO empieza con «Revisión»**. O sea:
+  commits «Revisión: …» para probar; con todo en verde y las capturas revisadas, un commit vacío
+  (`--allow-empty`) con el asunto en castellano que describe la versión.
+- Firma fija (`android/app/firma-launcherjb.jks`, contraseña pública «android»): NO cambiarla, o
+  habría que desinstalar para actualizar.
 - Seguir las notas técnicas de CONCEPTO.md (sección 7): actividad HOME, `<queries>`,
-  `windowShowWallpaper` para Wallpaper Engine, `WallpaperManager` para el bloqueo, datos de las
-  apps JB por ContentProvider con permiso de firma.
+  `windowShowWallpaper` para Wallpaper Engine, `WallpaperManager` para el bloqueo. Las apps JB se
+  reconocen por su paquete (lib/datos/jb.dart) y se abren como cualquier app.

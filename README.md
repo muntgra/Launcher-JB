@@ -5,9 +5,9 @@
 <h3 align="center">La pantalla de inicio de mi celular: todas las apps JB juntas, con estilos que cambian todo.</h3>
 
 <p align="center">
-  <img alt="Estado: concepto" src="https://img.shields.io/badge/estado-concepto%20·%20en%20diseño-F59E0B?style=for-the-badge">
+  <img alt="Estado: primera versión" src="https://img.shields.io/badge/estado-primera%20versi%C3%B3n-10B981?style=for-the-badge">
   &nbsp;
-  <img alt="Android" src="https://img.shields.io/badge/Celular%20·%20Android-pr%C3%B3ximamente-3F3F46?style=for-the-badge&logo=android&logoColor=white">
+  <a href="https://github.com/muntgra/Launcher-JB/releases/latest/download/Launcher-JB-Celular.apk"><img alt="Descargar para Android" src="https://img.shields.io/badge/Descargar-Launcher--JB--Celular.apk-2563EB?style=for-the-badge&logo=android&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -17,16 +17,16 @@
   <img alt="Sin root" src="https://img.shields.io/badge/sin%20root-Android%20intacto-52525B?style=flat-square">
 </p>
 
-> **Esta página muestra el concepto.** La app todavía no existe: las imágenes son maquetas de cómo
-> se va a ver y funcionar, y pueden cambiar mientras se diseña. Usan datos inventados. Todas las
-> decisiones, ideas y pendientes están en **[CONCEPTO.md](CONCEPTO.md)**.
+> **La primera versión ya existe (24/12/2026).** Se descarga desde **[Releases](https://github.com/muntgra/Launcher-JB/releases/latest)**
+> (**Launcher-JB-Celular.apk**). Las imágenes de esta página son las maquetas con las que se diseñó:
+> usan datos inventados. Lo que ya está hecho, lo decidido y lo que falta está en **[CONCEPTO.md](CONCEPTO.md)**.
 
 **En esta página:** [Qué es](#qué-es) · [Tres pantallas](#tres-pantallas-un-deslizamiento) · [Inicio libre y ajustes](#el-inicio-libre-y-cada-parte-se-prende-o-se-apaga) · [Reloj y clima](#reloj-y-clima) ·
 [Estilos](#estilos-circuito-arcano-y-rúnico) · [Fondos animados](#fondos-animados) ·
 [Wallpaper Engine](#wallpaper-engine-y-otros-fondos-animados) · [Claro y oscuro](#claro-oscuro-y-automático) ·
 [Íconos y reloj](#íconos-y-reloj-a-juego) · [Todas las apps](#todas-las-apps-y-buscar-en-todo) ·
 [Modo Obra](#modo-obra) · [Bloqueo](#la-pantalla-de-bloqueo) · [Cualquier Android](#cualquier-android) ·
-[Lo que hay que saber](#lo-que-hay-que-saber) · [Plan](#cómo-se-va-a-hacer)
+[Lo que hay que saber](#lo-que-hay-que-saber) · [Qué trae y qué sigue](#qué-trae-la-primera-versión-y-qué-sigue)
 
 ---
 
@@ -41,15 +41,21 @@ actualizaciones, su seguridad y tus apps.
 Nació de algo simple. Al instalar Serie JB, Música JB y Reseñas JB, cada una queda suelta en la
 pantalla de inicio del celular, mezclada con todo lo demás, «medio feo, aburrido».
 
-**Launcher JB es la Serie JB convertida en pantalla de inicio.** Trae **todas las apps JB ya
-integradas de fábrica**, no solo las de trabajo: Trabajo, Gastos, Presupuestos, Calendario,
-Música y Reseñas. No hay que instalarlas aparte. Es como si la Serie JB tuviera su propio
-launcher hecho a medida.
+**Launcher JB es una app aparte, solo para el celular.** Las apps JB (Serie JB, Música JB, Música
+JB Nube, Reseñas JB) **siguen siendo sus propias apps**, iguales en la PC y en el celular. El
+launcher **las reconoce cuando están instaladas** y las junta en su **Panel JB**, con el estilo
+visual que elijas, que puede ser cibernético, mágico o nórdico:
 
-Por eso puede hacer cosas que un launcher común no puede: el **calendario ocupa una pantalla
-entera** (no es un widget, es el Calendario JB completo), el **Panel** de la izquierda muestra
-avisos de todas las apps JB, y todo comparte el mismo **estilo visual**, que puede ser
-cibernético, mágico o nórdico.
+- si una app JB **no está instalada**, aparece igual, apagada, con **«Descargar desde GitHub»**;
+  apenas se instala, se prende sola;
+- si hay una **versión nueva** en GitHub, lo avisa (también la del propio launcher), y se instala
+  encima, sin perder nada;
+- desinstalar una app JB **nunca rompe** el launcher;
+- el launcher **no guarda ni lee datos** de esas apps y **no sincroniza nada con la PC**: las abre
+  como cualquier app (cada sección de Serie JB, directo).
+
+La pantalla del **Calendario** muestra adentro el **widget del Calendario JB** de Serie JB (lo dibuja
+Serie JB misma; Android pide permiso una sola vez).
 
 **El inicio, libre:** arranca casi vacío. Solo trae el **reloj** (con clima, alarma y evento) y el
 **dock de cinco**, flotando sobre el fondo y sin rectángulo detrás. **Ninguna app viene puesta en
@@ -57,7 +63,7 @@ el inicio**: las apps JB viven en el **Panel JB** y las demás en el cajón. Si 
 inicio, la ponés vos, a mano. La **barra de búsqueda** existe, pero viene **apagada**. Y todo,
 hasta el reloj, se puede apagar desde Ajustes.
 
-|  | Integrada de fábrica | Dónde aparece (en el inicio, solo si la ponés vos) |
+|  | App JB (se instala aparte) | Dónde aparece (en el inicio, solo si la ponés vos) |
 |:---:|---|---|
 | <img src="docs/maquetas/recursos/trabajo.png" width="44"> | **Trabajo** | Panel JB (con el globito de «Para revisar»), Para vos y búsqueda. |
 | <img src="docs/maquetas/recursos/gastos.png" width="44"> | **Gastos** | Panel JB (atajo «Anotar gasto», resumen del mes). |
@@ -65,7 +71,7 @@ hasta el reloj, se puede apagar desde Ajustes.
 | <img src="docs/maquetas/recursos/calendario.png" width="44"> | **Calendario** | **La pantalla de la derecha, entera**, más el próximo evento debajo del reloj. |
 | <img src="docs/maquetas/recursos/musica.svg" width="44"> | **Música JB** | En el dock, y con el reproductor en el Panel. |
 | <img src="docs/maquetas/recursos/resenas.png" width="44"> | **Reseñas JB** | Panel JB y borradores en Para vos. |
-| <img src="docs/logo.png" width="44"> | **Las que vengan** | Cada app JB nueva se suma integrada al Panel JB. |
+| <img src="docs/logo.png" width="44"> | **Las que vengan** | Cada app JB nueva se suma al Panel JB. |
 
 ## Tres pantallas, un deslizamiento
 
@@ -90,35 +96,27 @@ Es la primera que ves siempre, y viene **libre**:
 
 ### ⏵ Calendario, a la derecha
 
-Donde otros launchers ponen un widget de calendario, acá está **una versión mejorada del widget
-que ocupa toda la pantalla**: el **Calendario JB completo**, integrado en el launcher. Ahí vive
-entero: el mes con los puntos de colores (trabajos, cumpleaños,
-recordatorios y feriados), **hoy marcado** y la lista de **lo próximo**. Tocar un día o un evento
-lo abre en Serie JB, y **«+ Evento»** agenda uno nuevo sin salir del inicio.
+Arriba, **el mes** con hoy marcado (y flechas para moverse). Abajo, **la agenda de Serie JB**: el
+**widget del Calendario JB** (trabajos, cumpleaños y recordatorios) se muestra adentro de esta
+pantalla, dibujado por Serie JB misma, así que tocar un evento lo abre ahí. Si Serie JB no está
+instalada, aparece una tarjeta para descargarla.
 
 ### ⏴ Panel JB, a la izquierda
 
 En muchos launchers (Samsung, Google), deslizar hacia la izquierda abre noticias,
 recomendaciones y publicidad. En Launcher JB ahí está el **Panel JB**: la misma idea, pero **sin
-publicidad**, con cosas de tus propias apps. Tiene dos pestañas.
+publicidad**, con tus propias apps. Tiene dos partes:
 
-**Hoy** muestra lo del día:
+- **Apps JB:** acá están **todas las apps JB, a mano**: Trabajo, Gastos, Presupuestos,
+  Calendario, Música JB, Música Nube y Reseñas. Cada sección de Serie JB abre directo su pantalla.
+  Si querés una en el inicio, la mantenés apretada → *Poner en el inicio*. Las que no están
+  instaladas se ven apagadas, con «No instalada»; un toque explica qué son y ofrece descargarlas.
+- **Para vos:** solo lo que pide atención: **versiones nuevas** (con «Bajar», que la instala encima
+  sin perder nada, también la del launcher) y **apps JB que faltan**. Si no hay nada, «Todo al día».
 
-- **Tus apps JB:** acá están **todas las apps JB, a mano**: Trabajo, Gastos, Presupuestos,
-  Calendario, Música y Reseñas. Si querés una en el inicio, la mantenés apretada → *Poner en el
-  inicio*. Mantenerla apretada también muestra sus atajos (*Nueva jornada*, *Anotar gasto*…).
-- **Ahora suena:** el reproductor de Música JB.
-- **Hoy en la agenda:** lo que queda del día.
-- **Lo último que tocaste:** la última jornada, presupuesto, gasto o reseña que editaste. Un toque
-  y volvés justo ahí.
-
-**Para vos** son **avisos y sugerencias** que arman las apps JB, como un *feed* de noticias, pero tuyo:
-
-- «Mañana tenés 2 trabajos: revisá los materiales».
-- «Este presupuesto lleva 7 días sin respuesta: ¿hacer seguimiento?».
-- «El lunes es el cumpleaños de…».
-- «Gastaste 12 % menos que el mes pasado».
-- «Te quedó una reseña en borrador».
+> La maqueta de abajo muestra ideas que necesitarían leer datos de las apps JB (avisos de jornadas,
+> presupuestos o gastos). El 24/12/2026 se decidió que el launcher **no lea datos** de esas apps,
+> así que eso queda fuera; ver [CONCEPTO.md](CONCEPTO.md).
 
 <p align="center"><img src="docs/panel-para-vos.png" alt="Panel JB: pestañas Hoy y Para vos" width="100%"></p>
 
@@ -394,34 +392,33 @@ búsqueda y una fila de apps prendidas).
 ## Lo que hay que saber
 
 - **La barra de arriba y el panel de notificaciones** son del sistema: se ven como siempre.
-- **Seguridad:** sin root, sin desbloquear el celular y sin cuentas. Los permisos que usaría son
-  *ver las apps instaladas* (para mostrarlas), *cambiar el fondo de pantalla* y, solo si lo activás,
-  *acceso a notificaciones* (para los globitos sobre los íconos). Los datos de las apps JB se leen
-  en el celular; nada sale a internet.
-- **Batería:** los fondos animados se pausan cuando no se ven, y hay versión fija de cada estilo.
+- **Seguridad:** sin root, sin desbloquear el celular y sin cuentas. Permisos, y para qué:
+  *ver las apps instaladas* (para el cajón y para reconocer las apps JB), *Internet* (el clima de
+  Open-Meteo y las versiones de GitHub; nada tuyo sale del celular), *pedir desinstalar* (el
+  menú «Desinstalar», que Android siempre confirma) y *bajar la barra de notificaciones* (deslizar
+  hacia abajo en el inicio).
+- **Batería:** los fondos animados se detienen cuando no se ven, y hay versión fija de cada estilo.
+- **Volver atrás:** es una app normal. Para volver al launcher de fábrica, elegilo en *Pantalla de
+  inicio* o desinstalá Launcher JB.
 
-## Cómo se va a hacer
+## Qué trae la primera versión, y qué sigue
 
-1. **Primera versión:**
-   - el inicio libre con reloj (digital 24/12 h y de agujas) y clima, y el dock sin rectángulo;
-   - las tres pantallas (Panel con todas las apps JB, Inicio, Calendario completo);
-   - *Ajustes → Inicio y pantallas*;
-   - la barra de búsqueda opcional y el cajón de apps;
-   - las apps JB integradas;
-   - el tema claro / oscuro / automático y el estilo **Circuito**.
-2. **Estilos Arcano y Rúnico** con sus fondos animados, íconos, relojes y tipografías.
-3. **Fondos:** animados del estilo, fijos, foto propia y **el fondo del sistema** (Wallpaper Engine);
-   fondo de bloqueo automático.
-4. **Datos vivos de las apps JB** en el Panel, el Calendario y la búsqueda.
-5. **Extras:** Modo Obra y el pulido estético, pantalla por pantalla.
+**Ya está (v1):** inicio libre con reloj digital (24/12 h) o de agujas, clima (CABA o la ciudad que
+elijas) y próxima alarma · dock de cinco sin rectángulo, con sus apps a elección · barra de búsqueda
+opcional (buscar, dictar y Lens) · Panel JB con las apps JB, sus versiones y las que faltan · Calendario
+con el mes y el widget del Calendario JB · cajón con buscador · poner y sacar apps del inicio ·
+los tres estilos (Circuito, Arcano y Rúnico) en claro, oscuro y automático, con sus fondos animados y
+sus variantes · el fondo del celular (Wallpaper Engine) como opción · *Ajustes → Inicio y pantallas*.
 
-El detalle de cada punto, las decisiones tomadas y las preguntas abiertas están en
-[CONCEPTO.md](CONCEPTO.md).
+**Sigue:** probarlo a fondo en el Redmi · fondo de bloqueo automático · foto propia de fondo ·
+Modo Obra · pulido estético pantalla por pantalla. El detalle está en [CONCEPTO.md](CONCEPTO.md).
 
 ## Para desarrollar
 
-Se va a hacer en **Flutter**, solo para Android, con el mismo sistema que las demás apps JB: cada
-cambio se prueba en GitHub y la versión se publica en **Releases**.
+Hecho en **Flutter**, solo para Android (código en `lib/` y `android/`; el mapa del código está al
+principio de `lib/main.dart`). Flutter no hace falta en la compu: cada subida a `main` la prueba
+GitHub Actions (análisis, pruebas y capturas de cada pantalla en la rama `capturas-pruebas`) y, si el
+asunto del commit no empieza con «Revisión», publica la versión en **Releases**.
 
 Las maquetas de esta página (imágenes y GIF) se generan con
 [`docs/maquetas/maquetas.py`](docs/maquetas/maquetas.py): cada pantalla se dibuja en HTML, CSS y SVG,

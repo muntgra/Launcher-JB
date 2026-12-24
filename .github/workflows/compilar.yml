@@ -1,0 +1,114 @@
+# COMPILAR Y PUBLICAR LAUNCHER JB (solo Android)
+# Cada subida a «main»: análisis, pruebas, capturas (rama «capturas-pruebas», para mirarlas) y el
+# APK. Si el asunto del último commit NO empieza con «Revisión», además se publica la versión
+# «v1.0.N» en Releases con Launcher-JB-Celular.apk (N = número de compilación = versionCode, que
+# es lo que compara el Panel JB para avisar versiones nuevas).
+# No se usan ramas aparte: así GitHub no muestra el cartel de «Compare & pull request».
+name: Compilar app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compilar
+  cancel-in-progress: false
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # sube las capturas a la rama "capturas-pruebas"
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test --timeout 180s -r expanded test/unidad_test.dart test/pantallas_test.dart
+        timeout-minutes: 15
+      - run: flutter test --timeout 180s -r expanded --update-goldens test/capturas_test.dart
+        timeout-minutes: 20
+        if: always()
+      - name: Guardar capturas de las pruebas
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -n "$(find test -path '*/capturas/*' -name '*.png' -print -quit)" ] || { echo "Sin capturas"; exit 0; }
+          d="$RUNNER_TEMP/capp"; mkdir -p "$d"; find test -path '*/capturas/*' -name '*.png' -exec cp {} "$d" \; ; cp pubspec.lock "$d" 2>/dev/null || true; cd "$d"
+          git init -q; git checkout -q -b capturas-pruebas; git add .
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Capturas de las pruebas"
+          git push -f -q "https://x-access-token:$TOKEN@github.com/$REPO.git" capturas-pruebas
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --release --target-platform android-arm,android-arm64 --build-name 1.0.${{ github.run_number }} --build-number ${{ github.run_number }}
+      - run: cp build/app/outputs/flutter-apk/app-release.apk Launcher-JB-Celular.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: Launcher-JB-Celular.apk
+
+  publicar:
+    needs: [pruebas, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: ¿Es una revisión?
+        id: tipo
+        run: |
+          s=$(git log -1 --format=%s)
+          echo "Asunto: $s"
+          if echo "$s" | grep -q -E '^(Revisión|Pruebas?|Capturas)'; then echo "publicar=no" >> "$GITHUB_OUTPUT"; else echo "publicar=si" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/download-artifact@v4
+        if: steps.tipo.outputs.publicar == 'si'
+        with:
+          name: android
+          path: dist
+      - name: Publicar versión
+        if: steps.tipo.outputs.publicar == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="1.0.${{ github.run_number }}"
+          prev=$(git describe --tags --abbrev=0 --match 'v1.0.*' HEAD 2>/dev/null || true)
+          {
+            echo "## Qué cambió en esta versión"
+            echo
+            git log --no-merges --reverse --pretty='- %s' ${prev:+$prev..}HEAD | grep -v -E '^- (Pruebas?|Capturas|Revisión|Volver a revisar)' | head -n 60 || true
+            echo
+            echo "## Cómo instalarlo"
+            echo
+            echo "1. Abrí **Launcher-JB-Celular.apk** (acá abajo, en **Assets**) desde el celular y tocá **Instalar** (la primera vez Android pide permitir instalar apps de esa fuente)."
+            echo "2. Tocá el botón de inicio: Android pregunta qué pantalla de inicio usar → **Launcher JB** → **Siempre**. (O en Ajustes → Apps → Apps predeterminadas → Pantalla de inicio.)"
+            echo "3. Para volver al de fábrica, elegilo ahí mismo o desinstalá Launcher JB."
+            echo
+            echo "Si ya lo tenías, se actualiza encima y **tus ajustes no se tocan**."
+          } > notas.md
+          cat notas.md
+          gh release create "v$V" "dist/Launcher-JB-Celular.apk" --title "Versión $V" --notes-file notas.md --target "${GITHUB_SHA}" --latest

@@ -1,0 +1,61 @@
+name: launcher_jb
+description: "Launcher JB: la pantalla de inicio de las apps JB para Android."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.0
+  http: ^1.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/apps/
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fuentes/Inter-200.ttf
+          weight: 200
+        - asset: assets/fuentes/Inter-300.ttf
+          weight: 300
+        - asset: assets/fuentes/Inter-400.ttf
+          weight: 400
+        - asset: assets/fuentes/Inter-500.ttf
+          weight: 500
+        - asset: assets/fuentes/Inter-600.ttf
+          weight: 600
+        - asset: assets/fuentes/Inter-700.ttf
+          weight: 700
+    - family: Cinzel
+      fonts:
+        - asset: assets/fuentes/Cinzel-400.ttf
+          weight: 400
+        - asset: assets/fuentes/Cinzel-600.ttf
+          weight: 600
+        - asset: assets/fuentes/Cinzel-700.ttf
+          weight: 700
+    - family: Cormorant
+      fonts:
+        - asset: assets/fuentes/Cormorant-500.ttf
+          weight: 500
+        - asset: assets/fuentes/Cormorant-500i.ttf
+          weight: 500
+          style: italic
+        - asset: assets/fuentes/Cormorant-600.ttf
+          weight: 600
+        - asset: assets/fuentes/Cormorant-600i.ttf
+          weight: 600
+          style: italic
+    - family: Runic
+      fonts:
+        - asset: assets/fuentes/NotoSansRunic-400.ttf

@@ -4,15 +4,20 @@
 > sobre Launcher JB, lo que falta y las preguntas abiertas, para poder retomarlo en cualquier
 > momento (sea Javier o una IA). Si algo cambia, se actualiza acá.
 >
-> **Estado (diciembre de 2026): CONCEPTO.** Solo existen la página, las maquetas y este documento.
-> **Todavía no se escribió código de la app**, y no se empieza hasta que Javier lo pida.
+> **Estado (24 de diciembre de 2026): PRIMERA VERSIÓN EN MARCHA.** Javier pidió crear la app el
+> 24/12. El código está en este repositorio (`lib/`, `android/`) y cada versión se publica en
+> Releases. Lo que falta está en la sección 8.
 
 ---
 
 ## 1. La idea en una línea
 
-**La Serie JB convertida en pantalla de inicio (launcher) para Android.** Trae **todas las apps JB
-integradas de fábrica**: Trabajo, Gastos, Presupuestos, Calendario, Música y Reseñas. Le da al
+**La pantalla de inicio (launcher) de las apps JB para Android.** Es **una app aparte, solo para el
+celular**: no tiene datos propios ni se sincroniza con la PC. Las apps JB (Serie JB con Trabajo,
+Gastos, Presupuestos y Calendario; Música JB; Música JB Nube; Reseñas JB) **siguen siendo sus
+propias apps**, instaladas aparte como siempre, y el launcher **las reconoce solo**: las muestra
+listas para abrir, avisa si falta alguna (con el botón para bajarla de GitHub) y si hay una versión
+nueva. Le da al
 celular **una estética completa y cambiable**: estilos Circuito, Arcano y Rúnico, cada uno en claro
 y oscuro. Tiene un inicio **minimalista** con reloj grande y clima, el **Calendario JB entero** a la
 derecha y un **Panel** con todas las apps JB y sus avisos a la izquierda. El inicio viene **libre**:
@@ -85,12 +90,26 @@ reloj y dock, nada más. Todo se prende o se apaga en Ajustes. **La prioridad es
   del calendario, y se pueden agregar páginas.
 - La página de GitHub tiene que alcanzar para entender todo **sin otro contexto**.
 
+### 24/12/2026 — launcher aparte (decisión final de arquitectura)
+- Javier no quiere una versión distinta de Serie JB en el celular y en la PC: **Serie JB queda
+  exactamente como está** (la misma app en los dos, con su sincronización) y **el launcher es una
+  app aparte, solo de celular**, que no trae las apps adentro.
+- Para actualizar no hace falta desinstalar: el APK nuevo se instala encima (misma firma).
+- El launcher tiene que ser **inteligente**: reconocer qué apps JB están instaladas, mostrar las
+  que faltan como «No instalada» con un botón para bajarlas de GitHub, encenderse solo cuando se
+  instalan, no romperse si se desinstala una, y **avisar cuando hay una versión nueva**.
+- Es una app común: se instala desde GitHub, Android pregunta cuál usar como inicio y se
+  desinstala como cualquier otra; el launcher de Xiaomi queda siempre de respaldo.
+- Música JB Nube también va en el Panel.
+
 ## 3. Decisiones tomadas
 
 | Tema | Decisión |
 |---|---|
 | Qué es | Launcher (app de inicio) para Android. Nada de ROMs ni root. |
-| Relación con Serie JB | **Launcher JB = la Serie JB hecha launcher.** Todas las apps JB vienen integradas: no se instalan aparte. |
+| Relación con las apps JB | **App aparte** (24/12). No incluye a Serie JB, Música JB, Música JB Nube ni Reseñas JB: las abre como apps instaladas. No lee ni escribe sus datos y no sincroniza nada con la PC. Abre cada sección de Serie JB por sus íconos propios (actividades `.Trabajo`, `.Gastos`, `.Presupuestos`, `.Calendario`). |
+| App que falta | Su tarjeta aparece apagada con «No instalada»; al tocarla, una ventanita con **Descargar desde GitHub** (el APK de la última versión). Se enciende sola al instalarla (Android avisa al launcher). Desinstalar una app JB nunca rompe el launcher. |
+| Versiones nuevas | El launcher compara la versión instalada de cada app JB (y la suya) con la última publicada en GitHub (`releases/latest`, el número de versión es el de compilación). Si hay una nueva, la tarjeta lo dice con un punto y el botón para bajarla. Se revisa al abrir y cada 6 horas, sin cuentas. |
 | Repositorio | `muntgra/Launcher-JB`. |
 | Tecnología | Flutter (como las demás apps JB). Solo Android. Compila GitHub Actions; se publica el APK en Releases. |
 | Plataformas | **Cualquier Android**, sin depender de una marca. Celular actual: Xiaomi Redmi 14C (HyperOS 3, Android 16). |
@@ -242,16 +261,14 @@ Ninguna está decidida; quedan anotadas por si Javier quiere sumar:
 
 ## 7. Notas técnicas para cuando se implemente
 
-- **Una sola app con todo integrado.** Como la Serie JB ya junta Trabajo, Gastos, Presupuestos y
-  Calendario en un solo proyecto Flutter, el launcher puede ser **la misma idea, un paso más
-  allá**: un proyecto que contenga las apps JB como secciones, más Música y Reseñas. Así los
-  datos se leen directo, sin pasarlos de una app a otra. A decidir:
-  - **(a)** que Launcher JB sea un repositorio nuevo que incorpore el código de Serie JB, Música
-    JB y Reseñas JB;
-  - **(b)** que la Serie JB sume el modo launcher.
-  
-  En los dos casos hay que cuidar la migración de datos y respaldos de las apps sueltas, que es lo
-  que ya se hizo en Serie JB.
+- **App aparte (decidido el 24/12).** Las apps JB son apps instaladas: el launcher las encuentra
+  por su paquete (`com.boccanera.seriejb`, `app.musica.reproductor`, `app.musica.nube`,
+  `com.boccanera.resenas`), las abre por su intent y lee su número de versión
+  (`PackageManager`). Las descargas salen de
+  `https://github.com/muntgra/<repo>/releases/latest/download/<apk>`.
+- **La página del Calendario:** muestra el mes y, si Javier lo autoriza una vez, **aloja el widget
+  real del Calendario JB** (el de Serie JB, con sus trabajos y cumpleaños) con `AppWidgetHost`;
+  sin autorizar o sin Serie JB, un mes limpio con los botones para abrir el Calendario.
 - **Ser launcher:** en `AndroidManifest.xml`, actividad con `intent-filter` `MAIN` +
   `category.HOME` + `category.DEFAULT`, `launchMode="singleTask"` y que no se cierre con «atrás».
 - **Listar apps:** en Android 11 y posteriores, declarar `<queries>` con el intent
@@ -293,7 +310,10 @@ Ninguna está decidida; quedan anotadas por si Javier quiere sumar:
 
 - [ ] Que Javier revise las maquetas nuevas (inicio minimalista, Arcano con un círculo, runas con
       sentido, reloj y clima, Panel «Para vos»).
-- [ ] Decidir la arquitectura: repositorio nuevo que incorpora todo, o modo launcher dentro de Serie JB (ver 7).
+- [x] Arquitectura: **app aparte** que reconoce las apps JB instaladas (24/12).
+- [ ] Probar la primera versión en el Redmi 14C y ajustar lo que haga falta.
+- [ ] Siguientes etapas: Para vos con avisos de las apps JB, buscar en todo, fondo de bloqueo
+      automático, más variantes de Arcano y Rúnico, widget de Google alojado.
 - [ ] Barra de Google (opcional, apagada por defecto): ¿widget real o barra propia con el estilo? (Se pueden ofrecer las dos.)
 - [ ] ¿Cómo se ponen apps en el inicio a mano? (Propuesta: mantener apretada en el Panel o el cajón → *Poner en el inicio*, y arrastrar para ordenar.)
 - [ ] ¿El estilo cambia también por horario? (Por ejemplo, Rúnico de noche y Circuito de día.)
@@ -354,3 +374,6 @@ miércoles 23 de diciembre, 9:40).
   - *Ajustes → Inicio y pantallas* para prender o apagar cada parte: Panel, Calendario (completo /
     widget / apagado), páginas extra, reloj, dock, búsqueda.
   - Reloj digital 24/12 h y de agujas en cada estilo, con los números auditados para que nada los tape.
+- **24/12/2026:** decisión final: **app aparte** (Serie JB queda igual en PC y celular). El launcher
+  reconoce las apps JB instaladas, avisa las que faltan y las versiones nuevas. Se escribe la
+  primera versión de la app.
