@@ -1,13 +1,26 @@
-# Genera las imágenes conceptuales de Launcher JB (maquetas en HTML → PNG con Chrome).
-# Todos los datos son inventados.
-import sys, pathlib, asyncio
+# =====================================================================================
+#  Maquetas de Launcher JB  (concepto: la app todavía NO existe)
+# -------------------------------------------------------------------------------------
+#  Genera todas las imágenes de la página (docs/*.png y docs/*.gif) dibujando cada
+#  pantalla en HTML/CSS/SVG y fotografiándola con Chrome (Playwright). Datos inventados.
+#
+#  · ESTILOS: «circuito» (cibernético), «arcano» (círculos mágicos, grimorio) y «runico»
+#    (runas nórdicas, aurora). Cada estilo tiene variante clara y oscura: paleta,
+#    tipografías, fondo (animado), marco de íconos y tinte de los íconos JB.
+#  · Los fondos son SVG con animaciones CSS. Para las fotos fijas se congelan en un
+#    instante; para los GIF se recorre un ciclo de L milisegundos (todo es periódico).
+#
+#    python maquetas.py              → todas las imágenes
+#    python maquetas.py estilos gifs → solo esas (ver TRABAJOS al final)
+# =====================================================================================
+import sys, pathlib, asyncio, math, random, subprocess, tempfile, shutil
 from playwright.async_api import async_playwright
 
 D = (pathlib.Path(__file__).parent / 'recursos').resolve()
 SALIDA = pathlib.Path(__file__).parent.parent.resolve()  # docs/
 F = lambda n: (D / n).as_uri()
+L = 6000  # duración de un ciclo de animación (ms); todas las animaciones lo dividen
 
-# ---------- íconos genéricos (glifos propios, sin marcas) ----------
 G = {
  'tel': '<path d="M7 4h3l2 5-2.5 1.5a11 11 0 0 0 4 4L15 12l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 5 6a2 2 0 0 1 2-2z"/>',
  'msg': '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/>',
@@ -43,60 +56,173 @@ G = {
  'doc': '<path d="M6 2h8l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M8 12h8M8 16h6" stroke="BG" stroke-width="1.5"/>',
 }
 
+
 def svg(n, size=24, color='currentColor', bg='#000'):
-    return f'<svg viewBox="0 0 24 24" width="{size}" height="{size}" fill="{color}" style="color:{color}">{G[n].replace("BG", bg)}</svg>'
+    return f'<svg viewBox="0 0 24 24" width="{size}" height="{size}" fill="{color}" style="color:{color};flex:none">{G[n].replace("BG", bg)}</svg>'
 
-JB = {  # colección JB: nombre, archivo, subtítulo
- 'serie': ('Serie JB', 'logo.png'), 'trabajo': ('Trabajo', 'trabajo.png'), 'gastos': ('Gastos', 'gastos.png'),
- 'presupuestos': ('Presupuestos', 'presupuestos.png'), 'calendario': ('Calendario', 'calendario.png'),
- 'musica': ('Música JB', 'musica.svg'), 'resenas': ('Reseñas JB', 'resenas.png'), 'launcher': ('Launcher JB', 'launcher.svg'),
+JB = {'serie': ('Serie JB', 'logo.png'), 'trabajo': ('Trabajo', 'trabajo.png'), 'gastos': ('Gastos', 'gastos.png'),
+      'presupuestos': ('Presupuestos', 'presupuestos.png'), 'calendario': ('Calendario', 'calendario.png'),
+      'musica': ('Música JB', 'musica.svg'), 'resenas': ('Reseñas JB', 'resenas.png'), 'launcher': ('Launcher JB', 'launcher.svg')}
+
+# ------------------------------------------------------------------ estilos y paletas
+EST = 'circuito'   # estilo activo mientras se arma cada pantalla
+NOMBRE_EST = {'circuito': 'Circuito', 'arcano': 'Arcano', 'runico': 'Rúnico'}
+DESC_EST = {'circuito': 'cibernético · trazas y pulsos de luz', 'arcano': 'círculos mágicos · grimorio',
+            'runico': 'runas nórdicas · aurora y nieve'}
+
+PAL = {
+ ('circuito', True): dict(bg='#09090B', card='rgba(24,24,27,.66)', cardS='#131315', borde='rgba(255,255,255,.08)', fuerte='#FAFAFA',
+     suave='#D4D4D8', tenue='#A1A1AA', azul='#60A5FA', sobreAzul='#fff', azulF='rgba(59,130,246,.16)', verde='#34D399', rojo='#F87171',
+     ambar='#FBBF24', ico1='#2c2c33', ico2='#0b0b0e', glifo='#E4E4E7', icoBorde='rgba(255,255,255,.09)', brillo='rgba(59,130,246,.22)',
+     filtroJB='none', fReloj="Inter", pReloj=300, fTit='Inter'),
+ ('circuito', False): dict(bg='#F4F4F5', card='rgba(255,255,255,.72)', cardS='#FFFFFF', borde='rgba(24,24,27,.08)', fuerte='#18181B',
+     suave='#3F3F46', tenue='#71717A', azul='#2563EB', sobreAzul='#fff', azulF='#E0EAFF', verde='#047857', rojo='#B91C1C',
+     ambar='#B45309', ico1='#FFFFFF', ico2='#E4E4E7', glifo='#2563EB', icoBorde='rgba(24,24,27,.07)', brillo='',
+     filtroJB='none', fReloj="Inter", pReloj=300, fTit='Inter'),
+ ('arcano', True): dict(bg='#0c0816', card='rgba(28,18,48,.62)', cardS='#170f28', borde='rgba(224,184,79,.20)', fuerte='#F6EDDA',
+     suave='#E4D5B7', tenue='#A99CBB', azul='#E3BC57', sobreAzul='#1a1020', azulF='rgba(227,188,87,.13)', verde='#86EFAC', rojo='#FCA5A5',
+     ambar='#F5A65B', ico1='#2c1b4a', ico2='#0d0818', glifo='#EBC865', icoBorde='rgba(227,188,87,.45)', brillo='rgba(139,92,246,.30)',
+     filtroJB='hue-rotate(40deg) saturate(1.1)', fReloj="Cormorant", pReloj=500, fTit='Cinzel'),
+ ('arcano', False): dict(bg='#F3EAD7', card='rgba(255,250,239,.74)', cardS='#FBF6EA', borde='rgba(120,80,30,.18)', fuerte='#2B1D10',
+     suave='#4A3622', tenue='#8A7358', azul='#8B5A1C', sobreAzul='#FFF8EA', azulF='#F1E1BF', verde='#2F6B3F', rojo='#9B2C2C',
+     ambar='#A35A12', ico1='#FFF9EC', ico2='#E9DABB', glifo='#7A4E17', icoBorde='rgba(139,90,28,.35)', brillo='',
+     filtroJB='hue-rotate(40deg) saturate(1.1)', fReloj="Cormorant", pReloj=500, fTit='Cinzel'),
+ ('runico', True): dict(bg='#061014', card='rgba(11,26,32,.62)', cardS='#0c1a20', borde='rgba(125,211,252,.15)', fuerte='#ECF7FA',
+     suave='#CFE3EA', tenue='#8FA9B3', azul='#5EEAD4', sobreAzul='#04201c', azulF='rgba(94,234,212,.12)', verde='#86EFAC', rojo='#FCA5A5',
+     ambar='#FCD34D', ico1='#1d2c33', ico2='#061014', glifo='#99F6E4', icoBorde='rgba(94,234,212,.35)', brillo='rgba(45,212,191,.20)',
+     filtroJB='hue-rotate(-28deg) saturate(.95)', fReloj="Cinzel", pReloj=400, fTit='Cinzel'),
+ ('runico', False): dict(bg='#EEF4F6', card='rgba(255,255,255,.72)', cardS='#F8FBFC', borde='rgba(30,64,80,.12)', fuerte='#0F2530',
+     suave='#28424E', tenue='#5E7782', azul='#1F6F8B', sobreAzul='#fff', azulF='#DCEEF3', verde='#2F6B3F', rojo='#9B2C2C',
+     ambar='#A16207', ico1='#FFFFFF', ico2='#D6E5EA', glifo='#1F6F8B', icoBorde='rgba(31,111,139,.25)', brillo='',
+     filtroJB='hue-rotate(-28deg) saturate(.95)', fReloj="Cinzel", pReloj=400, fTit='Cinzel'),
 }
+def T(oscuro): return PAL[(EST, oscuro)]
 
-def T(oscuro):
-    if oscuro:
-        return dict(bg='#09090B', card='rgba(24,24,27,.66)', cardS='#131315', borde='rgba(255,255,255,.08)', fuerte='#FAFAFA',
-                    suave='#D4D4D8', tenue='#A1A1AA', azul='#60A5FA', azulF='rgba(59,130,246,.16)', verde='#34D399', rojo='#F87171',
-                    ambar='#FBBF24', ico1='#2c2c33', ico2='#0b0b0e', glifo='#E4E4E7', glifoBg='#141417')
-    return dict(bg='#F4F4F5', card='rgba(255,255,255,.72)', cardS='#FFFFFF', borde='rgba(24,24,27,.08)', fuerte='#18181B',
-                suave='#3F3F46', tenue='#71717A', azul='#2563EB', azulF='#E0EAFF', verde='#047857', rojo='#B91C1C',
-                ambar='#B45309', ico1='#FFFFFF', ico2='#E4E4E7', glifo='#2563EB', glifoBg='#F1F1F3')
+FUTHARK = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ'   # las 24 runas del futhark antiguo, en orden
+_uid = [0]
+def uid(p='i'):
+    _uid[0] += 1; return f'{p}{_uid[0]}'
 
-def fondo(t, oscuro, variante=0):
-    """Fondo «Circuito JB»: degradé con brillo azul y trazas finas tipo plano eléctrico."""
-    a = .10 if oscuro else .09
-    base = ("radial-gradient(120% 60% at 85% 0%, rgba(59,130,246,.34), transparent 60%),"
-            "radial-gradient(90% 50% at 0% 100%, rgba(37,99,235,.22), transparent 65%),"
-            "linear-gradient(180deg,#0c0d12,#050507)") if oscuro else (
-            "radial-gradient(120% 60% at 85% 0%, rgba(96,165,250,.40), transparent 60%),"
-            "radial-gradient(90% 50% at 0% 100%, rgba(147,197,253,.45), transparent 65%),"
-            "linear-gradient(180deg,#f8fafc,#e9edf3)")
-    col = '#93C5FD' if oscuro else '#2563EB'
-    trazas = f'''<svg class="trazas" viewBox="0 0 412 915" preserveAspectRatio="none" style="opacity:{a*4}">
-      <g stroke="{col}" stroke-width="1" fill="none" opacity=".55">
-        <path d="M-10 140H120l30 30H260l40-40H430"/><path d="M-10 420H60l40 40H230l30-30H430"/>
-        <path d="M330 -10V60l-30 30V250"/><path d="M80 915V780l40-40V610"/><path d="M-10 690H150l30-30H300l40 40H430"/>
-        <path d="M200 915V840l-30-30"/><path d="M370 915V760l-40-40V560"/>
+# ------------------------------------------------------------------ fondos animados
+def particulas(n, color, sube, semilla, rmin=.8, rmax=2.2, op=.8, ancho=412, alto=915):
+    """Polvo dorado que sube (arcano) o nieve que cae (rúnico). Cada partícula recorre la pantalla en L o L/2."""
+    rnd = random.Random(semilla); out = []
+    for _ in range(n):
+        x = rnd.uniform(0, ancho); r = rnd.uniform(rmin, rmax); dur = L / rnd.choice([1, 2]); delay = -rnd.uniform(0, dur)
+        deriva = rnd.uniform(-30, 30)
+        out.append(f'<circle cx="{x:.1f}" cy="0" r="{r:.1f}" fill="{color}" class="{"sube" if sube else "cae"}" '
+                   f'style="--dx:{deriva:.0f}px;--alto:{alto}px;animation-duration:{dur:.0f}ms;animation-delay:{delay:.0f}ms;opacity:{op}"/>')
+    return ''.join(out)
+
+def circulo_magico(cx, cy, r, linea, oro, palabras='IGNIS · AQUA · TERRA · AER · LUX · UMBRA · ', k=4, grosor=1.2, op=1):
+    """Círculo mágico europeo: anillos, texto latino que gira, heptagrama y hexagrama en sentidos opuestos.
+    Las rotaciones son periódicas en L: el texto se repite k veces (gira 360/k), el heptagrama gira 360/7."""
+    pid = uid('cm'); rt = r * .86
+    circ = 2 * math.pi * rt
+    texto = (palabras * k).strip()
+    def estrella(n, salto, rr):
+        pts = [(cx + rr * math.sin(2 * math.pi * i * salto / n), cy - rr * math.cos(2 * math.pi * i * salto / n)) for i in range(n + 1)]
+        return 'M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in pts) + 'Z'
+    ticks = ''.join(f'<line x1="{cx}" y1="{cy - r*.62:.1f}" x2="{cx}" y2="{cy - r*.56:.1f}" transform="rotate({i*30} {cx} {cy})"/>' for i in range(12))
+    orbes = ''.join(f'<circle cx="{cx + r*.72*math.sin(math.radians(i*360/7)):.1f}" cy="{cy - r*.72*math.cos(math.radians(i*360/7)):.1f}" r="{r*.045:.1f}"/>' for i in range(7))
+    return f'''<g fill="none" stroke="{linea}" stroke-width="{grosor}" opacity="{op}">
+      <circle cx="{cx}" cy="{cy}" r="{r}"/><circle cx="{cx}" cy="{cy}" r="{r*.93:.1f}" stroke-width="{grosor*.6}"/>
+      <circle cx="{cx}" cy="{cy}" r="{r*.79:.1f}"/>
+      <g class="gira" style="--giro:{360/k:.3f}deg;transform-origin:{cx}px {cy}px">
+        <path id="{pid}" d="M{cx - rt:.1f} {cy} a{rt:.1f} {rt:.1f} 0 1 1 {2*rt:.1f} 0 a{rt:.1f} {rt:.1f} 0 1 1 {-2*rt:.1f} 0" stroke="none"/>
+        <text fill="{oro}" stroke="none" style="font:600 {r*.085:.1f}px Cinzel;letter-spacing:.1em"><textPath href="#{pid}" textLength="{circ - 4:.1f}" lengthAdjust="spacing">{texto}</textPath></text>
       </g>
-      <g fill="{col}" opacity=".8"><circle cx="150" cy="170" r="3"/><circle cx="300" cy="130" r="3"/><circle cx="100" cy="460" r="3"/>
-        <circle cx="300" cy="90" r="3"/><circle cx="120" cy="740" r="3"/><circle cx="180" cy="660" r="3"/><circle cx="330" cy="720" r="3"/><circle cx="260" cy="430" r="3"/></g>
-    </svg>'''
-    return f'<div class="fondo" style="background:{base}"></div>{trazas}'
+      <g class="gira" style="--giro:{-360/7:.3f}deg;transform-origin:{cx}px {cy}px"><path d="{estrella(7, 3, r*.79)}" stroke="{oro}"/>
+        <g fill="{oro}" stroke="none">{orbes}</g></g>
+      <g class="gira" style="--giro:30deg;transform-origin:{cx}px {cy}px">{ticks}<circle cx="{cx}" cy="{cy}" r="{r*.5:.1f}"/></g>
+      <g class="gira" style="--giro:{-360/6:.3f}deg;transform-origin:{cx}px {cy}px"><path d="{estrella(6, 1, r*.47)[:-1]}Z" stroke-width="{grosor*.8}"/>
+        <path d="{estrella(3, 1, r*.47)}"/><path d="{estrella(3, 1, r*.47)}" transform="rotate(60 {cx} {cy})"/></g>
+      <circle cx="{cx}" cy="{cy}" r="{r*.16:.1f}" stroke="{oro}"/><circle cx="{cx}" cy="{cy}" r="{r*.06:.1f}" fill="{oro}" stroke="none" class="late"/>
+    </g>'''
 
-def icono_jb(k, size=56):
-    n, f = JB[k]
-    return f'<img src="{F(f)}" style="width:{size}px;height:{size}px;border-radius:{size*0.27}px;display:block;box-shadow:0 6px 16px rgba(0,0,0,.28)">'
+def anillo_runas(cx, cy, r, color, brillo, tam=22, op=1):
+    """Anillo de las 24 runas talladas. Una ola de luz recorre las runas (cada una se enciende con desfase L/24)
+    y el anillo gira una runa (15°) por ciclo, así el GIF empalma sin salto."""
+    runas = ''.join(
+        f'<text x="{cx}" y="{cy - r}" text-anchor="middle" dominant-baseline="middle" transform="rotate({i*15} {cx} {cy})" '
+        f'class="runa" style="animation-delay:{-(24 - i) * L / 24:.0f}ms;font:{tam}px Runic;fill:{color}">{c}</text>' for i, c in enumerate(FUTHARK))
+    return f'''<g opacity="{op}" style="filter:drop-shadow(0 0 6px {brillo})">
+      <circle cx="{cx}" cy="{cy}" r="{r + tam*.9:.1f}" fill="none" stroke="{color}" stroke-width="1" opacity=".55"/>
+      <circle cx="{cx}" cy="{cy}" r="{r - tam*.9:.1f}" fill="none" stroke="{color}" stroke-width="1" opacity=".55"/>
+      <g class="gira" style="--giro:15deg;transform-origin:{cx}px {cy}px">{runas}</g></g>'''
+
+def fondo(t, oscuro, ajuste='none', simple=False):
+    """Fondo animado del estilo activo (ocupa todo su contenedor). simple=True: sin círculos ni anillo de runas."""
+    if EST == 'arcano':
+        base = ("radial-gradient(90% 55% at 80% 18%, rgba(124,58,237,.45), transparent 62%),"
+                "radial-gradient(80% 50% at 10% 92%, rgba(190,24,93,.20), transparent 65%),"
+                "linear-gradient(180deg,#120a22,#07040e)") if oscuro else (
+                "radial-gradient(90% 55% at 80% 15%, rgba(214,170,90,.35), transparent 60%),"
+                "radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(120,80,30,.22)),"
+                "linear-gradient(180deg,#F7F0E0,#EADCC0)")
+        linea = 'rgba(196,181,253,.55)' if oscuro else 'rgba(110,70,25,.45)'
+        oro = '#E9C46A' if oscuro else '#8B5A1C'
+        polvo = particulas(34, '#F5D27A' if oscuro else '#B07A2A', True, 7, op=.85 if oscuro else .55)
+        lineas_libro = '' if oscuro else ''.join(f'<line x1="40" x2="372" y1="{y}" y2="{y}" stroke="rgba(110,70,25,.07)"/>' for y in range(560, 900, 22))
+        cuerpo = (f'{lineas_libro}<g style="filter:drop-shadow(0 0 {8 if oscuro else 0}px rgba(233,196,106,.55))">'
+                  f'{"" if simple else circulo_magico(318, 205, 170, linea, oro, op=.9) + circulo_magico(70, 790, 120, linea, oro, k=3, op=.6)}</g>{polvo}')
+    elif EST == 'runico':
+        base = "linear-gradient(180deg,#04121a 0%,#0a1d26 45%,#081419 100%)" if oscuro else "linear-gradient(180deg,#dbe9f0 0%,#eef4f6 50%,#e4edf1 100%)"
+        aur = ['#2DD4BF', '#34D399', '#818CF8'] if oscuro else ['#7DD3FC', '#99F6E4', '#C7D2FE']
+        aurora = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="{c}" opacity="{o}" class="ola" style="animation-delay:{d}ms" filter="url(#bl)"/>'
+                         for x, y, rx, ry, c, o, d in [(130, 150, 260, 60, aur[0], .45, 0), (300, 230, 230, 50, aur[1], .35, -2000), (220, 90, 200, 40, aur[2], .3, -4000)])
+        montes = ('#0b1a21', '#08141a') if oscuro else ('#c9dbe3', '#b7cdd6')
+        runa_c = '#7FF5E3' if oscuro else '#2F7E98'
+        nieve = particulas(46, '#ffffff' if oscuro else '#ffffff', False, 11, .7, 2.0, .75 if oscuro else .95)
+        cuerpo = (f'<defs><filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="34"/></filter></defs>{aurora}'
+                  f'{"" if simple else anillo_runas(206, 720, 135, runa_c, "rgba(94,234,212,.8)" if oscuro else "rgba(31,111,139,.35)", 20, .75)}'
+                  f'<path d="M0 760 L70 690 L120 730 L190 640 L250 715 L300 670 L360 720 L412 680 V915 H0Z" fill="{montes[0]}"/>'
+                  f'<path d="M0 820 L90 770 L160 805 L240 750 L320 800 L412 770 V915 H0Z" fill="{montes[1]}"/>'
+                  f'{nieve}')
+    else:  # circuito
+        base = ("radial-gradient(120% 60% at 85% 0%, rgba(59,130,246,.34), transparent 60%),"
+                "radial-gradient(90% 50% at 0% 100%, rgba(37,99,235,.22), transparent 65%),"
+                "linear-gradient(180deg,#0c0d12,#050507)") if oscuro else (
+                "radial-gradient(120% 60% at 85% 0%, rgba(96,165,250,.40), transparent 60%),"
+                "radial-gradient(90% 50% at 0% 100%, rgba(147,197,253,.45), transparent 65%),"
+                "linear-gradient(180deg,#f8fafc,#e9edf3)")
+        col = '#93C5FD' if oscuro else '#2563EB'; pulso = '#BFDBFE' if oscuro else '#1D4ED8'
+        caminos = ['M-10 140H120l30 30H260l40-40H430', 'M-10 420H60l40 40H230l30-30H430', 'M330 -10V60l-30 30V250', 'M80 915V780l40-40V610',
+                   'M-10 690H150l30-30H300l40 40H430', 'M200 915V840l-30-30', 'M370 915V760l-40-40V560']
+        trazos = ''.join(f'<path d="{c}"/>' for c in caminos)
+        pulsos = ''.join(f'<path d="{c}" pathLength="100" class="pulso" style="animation-delay:{-i*L/len(caminos):.0f}ms"/>' for i, c in enumerate(caminos))
+        nodos = ''.join(f'<circle cx="{x}" cy="{y}" r="3" class="late" style="animation-delay:{-i*700}ms"/>' for i, (x, y) in enumerate(
+            [(150, 170), (300, 130), (100, 460), (300, 90), (120, 740), (180, 660), (330, 720), (260, 430)]))
+        cuerpo = (f'<g stroke="{col}" stroke-width="1" fill="none" opacity="{.5 if oscuro else .35}">{trazos}</g>'
+                  f'<g stroke="{pulso}" stroke-width="2.2" fill="none" stroke-linecap="round" style="filter:drop-shadow(0 0 5px {col})">{pulsos}</g>'
+                  f'<g fill="{col}" opacity=".85">{nodos}</g>')
+    return (f'<div class="fondo" style="background:{base}"></div>'
+            f'<svg class="trazas" viewBox="0 0 412 915" preserveAspectRatio="{ajuste}">{cuerpo}</svg>')
+
+# ------------------------------------------------------------------ piezas comunes
+def icono_jb(k, size=56, t=None):
+    n, f = JB[k]; filtro = (t or {}).get('filtroJB', 'none')
+    return f'<img src="{F(f)}" style="width:{size}px;height:{size}px;border-radius:{size*0.27}px;display:block;flex:none;box-shadow:0 6px 16px rgba(0,0,0,.28);filter:{filtro}">'
+
+def marco_icono(t, oscuro, size):
+    """Marco temático para las apps de otros: cambia con el estilo (vidrio, filigrana dorada, piedra con escarcha)."""
+    glow = f'radial-gradient(60% 60% at 45% 50%, {t["brillo"]}, transparent 70%),' if t['brillo'] else ''
+    extra = ''
+    if EST == 'arcano':
+        extra = f'box-shadow:inset 0 0 0 {max(2, size*.05):.0f}px {t["bg"]},inset 0 0 0 {max(3, size*.07):.0f}px {t["icoBorde"]},0 6px 16px rgba(0,0,0,{.35 if oscuro else .1});'
+    elif EST == 'runico':
+        extra = f'box-shadow:inset 0 1px 0 rgba(255,255,255,{.08 if oscuro else .8}),0 0 12px {t["brillo"] or "rgba(0,0,0,0)"},0 6px 16px rgba(0,0,0,{.35 if oscuro else .08});'
+    else:
+        extra = f'box-shadow:0 6px 16px rgba(0,0,0,{.28 if oscuro else .08});'
+    radio = size * (0.5 if EST == 'arcano' else 0.22 if EST == 'runico' else 0.27)
+    return f'border-radius:{radio:.0f}px;background:{glow}linear-gradient(135deg,{t["ico1"]},{t["ico2"]});border:1px solid {t["icoBorde"]};{extra}'
 
 def icono_gen(t, oscuro, g, size=56):
-    """Ícono temático para apps de otros: mismo marco que la colección JB, glifo monocromo."""
-    bgc = f'linear-gradient(135deg,{t["ico1"]},{t["ico2"]})'
-    borde = 'rgba(255,255,255,.09)' if oscuro else 'rgba(24,24,27,.07)'
-    glow = 'radial-gradient(60% 60% at 45% 50%, rgba(59,130,246,.22), transparent 70%),' if oscuro else ''
-    return (f'<div style="width:{size}px;height:{size}px;border-radius:{size*0.27}px;background:{glow}{bgc};border:1px solid {borde};'
-            f'display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,{.28 if oscuro else .08})">'
-            f'{svg(g, size*0.46, t["glifo"], t["ico2"] if not oscuro else "#111114")}</div>')
+    return (f'<div style="width:{size}px;height:{size}px;flex:none;{marco_icono(t, oscuro, size)}display:flex;align-items:center;justify-content:center">'
+            f'{svg(g, size*0.46, t["glifo"], t["ico2"])}</div>')
 
 def app(t, oscuro, nombre, k=None, g=None, size=56, punto=False):
-    ic = icono_jb(k, size) if k else icono_gen(t, oscuro, g, size)
+    ic = icono_jb(k, size, t) if k else icono_gen(t, oscuro, g, size)
     dot = f'<div style="position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:9px;background:#F59E0B;border:2px solid {t["bg"]};font:700 9px Inter;color:#000;display:flex;align-items:center;justify-content:center">2</div>' if punto else ''
     return (f'<div class="app"><div style="position:relative">{ic}{dot}</div>'
             f'<div class="nom" style="color:{t["fuerte"]}">{nombre}</div></div>')
@@ -105,23 +231,51 @@ def barra_estado(t, hora='08:50'):
     c = t['fuerte']
     return f'''<div class="estado" style="color:{c}"><span>{hora}</span><span style="display:flex;gap:6px;align-items:center">
       {svg('wifi',15,c)}<svg width="16" height="12" viewBox="0 0 16 12"><g fill="{c}"><rect x="0" y="8" width="3" height="4" rx=".6"/><rect x="4.3" y="5.5" width="3" height="6.5" rx=".6"/><rect x="8.6" y="3" width="3" height="9" rx=".6"/><rect x="12.9" y="0" width="3" height="12" rx=".6" opacity=".4"/></g></svg>
-      <span style="display:inline-flex;align-items:center;gap:2px"><span style="width:22px;height:11px;border:1.4px solid {c};border-radius:3px;padding:1px;box-sizing:border-box;display:inline-block"><span style="display:block;width:62%;height:100%;background:{c};border-radius:1px"></span></span></span>
+      <span style="width:22px;height:11px;border:1.4px solid {c};border-radius:3px;padding:1px;display:inline-block"><span style="display:block;width:62%;height:100%;background:{c};border-radius:1px"></span></span>
       </span></div>'''
 
 def puntos(t, i, n=3, abajo=122):
     return f'<div class="puntos" style="bottom:{abajo}px">' + ''.join(
         f'<span style="width:{18 if j==i else 6}px;background:{t["fuerte"] if j==i else t["tenue"]};opacity:{1 if j==i else .5}"></span>' for j in range(n)) + '</div>'
 
-def gesto(t):
+def navegacion(t, modo='gesto'):
+    if modo == 'botones':  # la barra de tres botones (por ejemplo, Xiaomi con un launcher que no es el de fábrica)
+        c = t['fuerte']
+        return (f'<div style="position:absolute;left:0;right:0;bottom:0;height:46px;display:flex;justify-content:space-around;align-items:center;'
+                f'background:{t["card"]};border-top:1px solid {t["borde"]};backdrop-filter:blur(20px)">'
+                f'<svg width="18" height="18" viewBox="0 0 24 24"><path d="M17 4L7 12l10 8z" fill="none" stroke="{c}" stroke-width="2" stroke-linejoin="round"/></svg>'
+                f'<svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="{c}" stroke-width="2"/></svg>'
+                f'<svg width="18" height="18" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="{c}" stroke-width="2"/></svg></div>')
     return f'<div class="gesto" style="background:{t["fuerte"]}"></div>'
 
-def dock(t, oscuro):
-    return (f'<div class="dock" style="background:{t["card"]};border:1px solid {t["borde"]}">'
-            + icono_gen(t, oscuro, 'tel', 50) + icono_gen(t, oscuro, 'msg', 50) + icono_jb('serie', 50) + icono_jb('musica', 50) + icono_gen(t, oscuro, 'cam', 50)
+def dock(t, oscuro, abajo=30):
+    return (f'<div class="dock" style="bottom:{abajo}px;background:{t["card"]};border:1px solid {t["borde"]}">'
+            + icono_gen(t, oscuro, 'tel', 50) + icono_gen(t, oscuro, 'msg', 50) + icono_jb('serie', 50, t) + icono_jb('musica', 50, t) + icono_gen(t, oscuro, 'cam', 50)
             + '</div>')
 
-# ---------------- PANTALLAS ----------------
-def inicio(oscuro):
+def reloj_inicio(t, hora='08:50', fecha='19 de diciembre de 2026'):
+    """El reloj grande del inicio; su tipografía y adorno dependen del estilo."""
+    h, m = hora.split(':')
+    if EST == 'arcano':
+        num = f'<div style="font:500 98px/0.9 Cormorant;letter-spacing:-.01em;color:{t["fuerte"]};margin-top:4px">{h}<span style="color:{t["azul"]}">:</span>{m}</div>'
+        cab = f'<div style="font:600 13px Cinzel;letter-spacing:.32em;color:{t["azul"]}">SÁBADO</div>'
+        pie = f'<div style="font:italic 500 21px Cormorant;color:{t["suave"]};margin-top:4px">{fecha}</div>'
+    elif EST == 'runico':
+        num = f'<div style="font:400 84px/1 Cinzel;letter-spacing:.02em;color:{t["fuerte"]};margin-top:6px;text-shadow:0 0 22px {t["brillo"] or "transparent"}">{h}<span style="color:{t["azul"]}">·</span>{m}</div>'
+        cab = f'<div style="font:600 13px Cinzel;letter-spacing:.32em;color:{t["azul"]}">SÁBADO <span style="font:15px Runic;letter-spacing:.2em;opacity:.8">ᛋᚨᛒᚨᛞᛟ</span></div>'
+        pie = f'<div style="font:500 16px Inter;letter-spacing:.04em;color:{t["suave"]};margin-top:8px">{fecha}</div>'
+    else:
+        num = f'<div style="font:300 92px/0.95 Inter;letter-spacing:-.045em;color:{t["fuerte"]};margin-top:6px">{h}<span style="color:{t["azul"]}">:</span>{m}</div>'
+        cab = f'<div style="font:600 13px Inter;letter-spacing:.14em;color:{t["azul"]}">SÁBADO</div>'
+        pie = f'<div style="font:500 17px Inter;color:{t["suave"]};margin-top:10px">{fecha}</div>'
+    return cab + num + pie
+
+def titgrupo(t, txt, extra=''):
+    f = "600 11.5px Cinzel;letter-spacing:.2em" if EST != 'circuito' else "700 11px Inter;letter-spacing:.14em"
+    return f'<div class="titgrupo" style="font:{f};color:{t["tenue"]};{extra}">{txt}</div>'
+
+# ------------------------------------------------------------------ pantallas
+def inicio(oscuro, con_fondo=True, nav='gesto', con_sistema=True):
     t = T(oscuro)
     jb = ''.join(app(t, oscuro, n, k=k, punto=(k=='serie')) for k, n in
                  [('serie','Serie JB'),('trabajo','Trabajo'),('gastos','Gastos'),('presupuestos','Presupuestos'),
@@ -130,35 +284,30 @@ def inicio(oscuro):
            f'<div class="nom" style="color:{t["tenue"]}">Próxima</div></div>')
     otras = ''.join(app(t, oscuro, n, g=g) for n, g in [('Navegador','web'),('Mapas','map'),('Banco','bank'),('Galería','img'),
                                                         ('Correo','mail'),('Reloj','clock'),('Calculadora','calc'),('Ajustes','gear')])
-    return f'''{fondo(t, oscuro)}{barra_estado(t)}
-    <div style="position:relative;padding:26px 26px 0">
-      <div style="font:600 13px Inter;letter-spacing:.14em;text-transform:uppercase;color:{t['azul']}">Sábado</div>
-      <div style="font:200 92px/0.95 Inter;letter-spacing:-.045em;color:{t['fuerte']};margin-top:6px;font-weight:300">08<span style="color:{t['azul']}">:</span>50</div>
-      <div style="font:500 17px Inter;color:{t['suave']};margin-top:10px">19 de diciembre de 2026</div>
+    abajo_dock, abajo_ptos = (58, 150) if nav == 'botones' else (30, 122)
+    return f'''{fondo(t, oscuro) if con_fondo else ''}{barra_estado(t) if con_sistema else '<div style="height:40px"></div>'}
+    <div style="position:relative;padding:26px 26px 0">{reloj_inicio(t)}
       <div style="display:flex;gap:8px;margin-top:14px">
         <div class="chip" style="background:{t['card']};border:1px solid {t['borde']};color:{t['suave']}">{svg('cal',13,t['azul'],'transparent')} 10:00 · Cambio de tablero</div>
         <div class="chip" style="background:{t['card']};border:1px solid {t['borde']};color:{t['suave']}">{svg('sun',13,t['ambar'])} 27°</div>
       </div>
     </div>
-    <div class="titgrupo" style="color:{t['tenue']};margin-top:30px">COLECCIÓN JB</div>
+    {titgrupo(t, 'COLECCIÓN JB', 'margin-top:28px')}
     <div class="grid">{jb}</div>
-    <div class="titgrupo" style="color:{t['tenue']};margin-top:8px">APPS</div>
+    {titgrupo(t, 'APPS', 'margin-top:6px')}
     <div class="grid">{otras}</div>
-    {puntos(t,1)}{dock(t, oscuro)}{gesto(t)}'''
+    {puntos(t,1,abajo=abajo_ptos)}{dock(t, oscuro, abajo_dock)}{navegacion(t, nav) if con_sistema else ''}'''
 
 def calendario(oscuro):
     t = T(oscuro)
-    dias = []
-    # diciembre 2026 empieza martes; semana lun-dom
     eventos = {2:'t',4:'t',9:'c',10:'t',14:'r',19:'t',21:'c',23:'t',24:'f',25:'f',28:'t',31:'f'}
-    cel = ['<div></div>']  # lunes 30 nov vacío
+    cel = ['<div></div>']
     for d in range(1, 32):
-        hoy = d == 19
-        e = eventos.get(d)
+        hoy = d == 19; e = eventos.get(d)
         colp = {'t': t['azul'], 'c': '#F472B6', 'r': t['ambar'], 'f': t['verde']}.get(e, '')
-        st = (f'background:{t["azul"]};color:#fff;' if hoy else f'color:{t["fuerte"] if d>=19 else t["tenue"]};')
-        dot = f'<span style="width:5px;height:5px;border-radius:3px;background:{"#fff" if hoy else colp};display:block;margin:3px auto 0"></span>' if e else '<span style="height:8px;display:block"></span>'
-        cel.append(f'<div style="text-align:center"><div style="width:36px;height:36px;margin:0 auto;border-radius:12px;{st}font:{"700" if hoy else "500"} 15px/36px Inter">{d}</div>{dot}</div>')
+        st = (f'background:{t["azul"]};color:{t["sobreAzul"]};' if hoy else f'color:{t["fuerte"] if d>=19 else t["tenue"]};')
+        dot = f'<span style="width:5px;height:5px;border-radius:3px;background:{t["sobreAzul"] if hoy else colp};display:block;margin:3px auto 0"></span>' if e else '<span style="height:8px;display:block"></span>'
+        cel.append(f'<div style="text-align:center"><div style="width:36px;height:36px;margin:0 auto;border-radius:{18 if EST=="arcano" else 12}px;{st}font:{"700" if hoy else "500"} 15px/36px Inter">{d}</div>{dot}</div>')
     while len(cel) % 7: cel.append('<div></div>')
     sem = ''.join(f'<div style="text-align:center;font:600 11px Inter;color:{t["tenue"]}">{x}</div>' for x in 'LMMJVSD')
     def ev(h, tit, sub, col, tag):
@@ -171,169 +320,291 @@ def calendario(oscuro):
     return f'''{fondo(t, oscuro)}<div style="position:absolute;inset:0;background:{t['bg']};opacity:.78"></div>{barra_estado(t)}
     <div style="position:relative;padding:18px 20px 0">
       <div style="display:flex;align-items:center;justify-content:space-between">
-        <div style="display:flex;align-items:center;gap:10px">{icono_jb('calendario',34)}
-          <div><div style="font:700 20px Inter;color:{t['fuerte']}">Diciembre</div><div style="font:500 12px Inter;color:{t['tenue']}">2026 · Calendario JB</div></div></div>
+        <div style="display:flex;align-items:center;gap:10px">{icono_jb('calendario',34,t)}
+          <div><div style="font:700 20px {t['fTit']};color:{t['fuerte']}">Diciembre</div><div style="font:500 12px Inter;color:{t['tenue']}">2026 · Calendario JB</div></div></div>
         <div style="display:flex;gap:8px">
           <div class="boton" style="background:{t['cardS']};border:1px solid {t['borde']};color:{t['fuerte']}">Hoy</div>
-          <div class="boton" style="background:{t['azul']};color:#fff;border:1px solid transparent">{svg('plus',14,'#fff')} Evento</div></div>
+          <div class="boton" style="background:{t['azul']};color:{t['sobreAzul']};border:1px solid transparent">{svg('plus',14,t['sobreAzul'])} Evento</div></div>
       </div>
       <div style="margin-top:16px;padding:14px 8px 10px;border-radius:20px;background:{t['cardS']};border:1px solid {t['borde']}">
         <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px 0">{sem}{''.join(cel)}</div>
       </div>
       <div style="display:flex;gap:12px;margin:12px 4px 0;font:500 11px Inter;color:{t['tenue']}">
         <span><b style="color:{t['azul']}">●</b> Trabajos</span><span><b style="color:#F472B6">●</b> Cumpleaños</span><span><b style="color:{t['ambar']}">●</b> Recordatorios</span><span><b style="color:{t['verde']}">●</b> Feriados</span></div>
-      <div class="titgrupo" style="color:{t['tenue']};padding:18px 4px 10px">HOY Y LO PRÓXIMO</div>
+      {titgrupo(t, 'HOY Y LO PRÓXIMO', 'padding:18px 4px 10px')}
       <div style="display:flex;flex-direction:column;gap:8px">
         {ev('10:00','Cambio de tablero seccional','Calle Falsa 123 · Clienta Inventada',t['azul'],'TRABAJO')}
         {ev('18:30','Comprar térmicas y disyuntor','Recordatorio',t['ambar'],'AVISO')}
-        {ev('Lun 21','Cumpleaños de Primo Inventado','Cumple 30',  '#F472B6','CUMPLE')}
+        {ev('Lun 21','Cumpleaños de Primo Inventado','Cumple 30','#F472B6','CUMPLE')}
         {ev('Mié 23','Instalación de tira LED','Pasaje Imaginario 55',t['azul'],'TRABAJO')}
       </div>
-    </div>{puntos(t,2,abajo=26)}{gesto(t)}'''
+    </div>{puntos(t,2,abajo=26)}{navegacion(t)}'''
+
+def tarjeta(t, tit, cuerpo, ic=None, extra=''):
+    ft = "600 11px Cinzel;letter-spacing:.18em" if EST != 'circuito' else "700 11px Inter;letter-spacing:.12em"
+    cab = f'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div style="display:flex;align-items:center;gap:8px">{ic or ""}<span style="font:{ft};color:{t["tenue"]}">{tit}</span></div>{extra}</div>'
+    return f'<div style="padding:14px;border-radius:20px;background:{t["card"]};border:1px solid {t["borde"]};backdrop-filter:blur(18px)">{cab}{cuerpo}</div>'
 
 def panel(oscuro):
     t = T(oscuro)
-    def card(tit, cuerpo, ic=None, extra=''):
-        cab = f'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div style="display:flex;align-items:center;gap:8px">{ic or ""}<span style="font:700 11px Inter;letter-spacing:.12em;color:{t["tenue"]}">{tit}</span></div>{extra}</div>'
-        return f'<div style="padding:14px;border-radius:20px;background:{t["card"]};border:1px solid {t["borde"]};backdrop-filter:blur(18px)">{cab}{cuerpo}</div>'
     def fila(k, tit, sub, cuando):
-        return (f'<div style="display:flex;align-items:center;gap:11px;padding:7px 0">{icono_jb(k,34)}'
+        return (f'<div style="display:flex;align-items:center;gap:11px;padding:7px 0">{icono_jb(k,34,t)}'
                 f'<div style="flex:1;min-width:0"><div style="font:600 13.5px Inter;color:{t["fuerte"]};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{tit}</div>'
                 f'<div style="font:500 11.5px Inter;color:{t["tenue"]};margin-top:2px">{sub}</div></div>'
                 f'<div style="font:500 11px Inter;color:{t["tenue"]}">{cuando}</div></div>')
     rapido = lambda k, n: (f'<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px;border-radius:16px;background:{t["cardS"]};border:1px solid {t["borde"]}">'
-                           f'{icono_jb(k,32)}<span style="font:600 11px Inter;color:{t["fuerte"]};text-align:center;line-height:1.2">{n}</span></div>')
-    musica = card('AHORA SUENA', f'''<div style="display:flex;align-items:center;gap:12px">
-        <div style="width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,#1e3a8a,#3B82F6 60%,#93C5FD);box-shadow:0 6px 16px rgba(37,99,235,.35)"></div>
+                           f'{icono_jb(k,32,t)}<span style="font:600 11px Inter;color:{t["fuerte"]};text-align:center;line-height:1.2">{n}</span></div>')
+    tapa = {'circuito': 'linear-gradient(135deg,#1e3a8a,#3B82F6 60%,#93C5FD)', 'arcano': 'linear-gradient(135deg,#3b0764,#7c3aed 55%,#E3BC57)',
+            'runico': 'linear-gradient(135deg,#064e3b,#14b8a6 60%,#a5f3fc)'}[EST]
+    musica = tarjeta(t, 'AHORA SUENA', f'''<div style="display:flex;align-items:center;gap:12px">
+        <div style="width:52px;height:52px;border-radius:12px;background:{tapa};box-shadow:0 6px 16px rgba(0,0,0,.3)"></div>
         <div style="flex:1;min-width:0"><div style="font:700 15px Inter;color:{t['fuerte']}">Tema Inventado</div><div style="font:500 12px Inter;color:{t['tenue']};margin-top:3px">Banda de Ejemplo · Álbum Demo</div>
           <div style="height:4px;border-radius:2px;background:{t['borde']};margin-top:9px"><div style="width:38%;height:100%;border-radius:2px;background:{t['azul']}"></div></div></div></div>
-        <div style="display:flex;justify-content:center;gap:34px;margin-top:12px;color:{t['fuerte']}">{svg('prev',22,t['fuerte'])}<div style="width:40px;height:40px;margin-top:-9px;border-radius:20px;background:{t['azul']};display:flex;align-items:center;justify-content:center">{svg('pause',18,'#fff')}</div>{svg('next',22,t['fuerte'])}</div>''',
-        icono_jb('musica',20))
-    ultimo = card('LO ÚLTIMO QUE TOCASTE',
+        <div style="display:flex;justify-content:center;gap:34px;margin-top:12px">{svg('prev',22,t['fuerte'])}<div style="width:40px;height:40px;margin-top:-9px;border-radius:20px;background:{t['azul']};display:flex;align-items:center;justify-content:center">{svg('pause',18,t['sobreAzul'])}</div>{svg('next',22,t['fuerte'])}</div>''',
+        icono_jb('musica',20,t))
+    ultimo = tarjeta(t, 'LO ÚLTIMO QUE TOCASTE',
         fila('trabajo','Jornada del 18/12 · Trabajos Propios','Editada · $61.000','12 min') +
         fila('presupuestos','Presupuesto «Tablero seccional»','Enviado · $159.972','1 h') +
-        fila('gastos','Materiales eléctricos','Gasto · $18.500','ayer') +
-        '')
-    agenda = card('HOY EN LA AGENDA', f'''
+        fila('gastos','Materiales eléctricos','Gasto · $18.500','ayer'))
+    agenda = tarjeta(t, 'HOY EN LA AGENDA', f'''
         <div style="display:flex;gap:10px;align-items:center;padding:4px 0"><b style="font:700 13px Inter;color:{t['azul']};width:44px">10:00</b><span style="font:600 13.5px Inter;color:{t['fuerte']}">Cambio de tablero seccional</span></div>
         <div style="display:flex;gap:10px;align-items:center;padding:4px 0"><b style="font:700 13px Inter;color:{t['ambar']};width:44px">18:30</b><span style="font:600 13.5px Inter;color:{t['fuerte']}">Comprar térmicas y disyuntor</span></div>''',
-        icono_jb('calendario',20), f'<span style="font:600 12px Inter;color:{t["azul"]}">2 de 5</span>')
-    revisar = card('PARA REVISAR', f'''<div style="display:flex;gap:10px">
+        icono_jb('calendario',20,t), f'<span style="font:600 12px Inter;color:{t["azul"]}">2 de 5</span>')
+    revisar = tarjeta(t, 'PARA REVISAR', f'''<div style="display:flex;gap:10px">
         <div style="flex:1;padding:10px 12px;border-radius:14px;background:{'rgba(245,158,11,.12)' if oscuro else '#FFFBEB'};border:1px solid {'rgba(245,158,11,.25)' if oscuro else '#FDE68A'}"><div style="font:800 22px Inter;color:{t['ambar']}">2</div><div style="font:500 11.5px Inter;color:{t['suave']};margin-top:2px">cobros sin anotar en Gastos</div></div>
         <div style="flex:1;padding:10px 12px;border-radius:14px;background:{t['azulF']};border:1px solid {t['borde']}"><div style="font:800 22px Inter;color:{t['azul']}">$412.000</div><div style="font:500 11.5px Inter;color:{t['suave']};margin-top:2px">cobrado este mes</div></div></div>''',
-        icono_jb('serie',20))
+        icono_jb('serie',20,t))
     return f'''{fondo(t, oscuro)}{barra_estado(t)}
     <div style="position:relative;padding:16px 16px 0">
       <div style="display:flex;align-items:center;justify-content:space-between;padding:0 6px 14px">
-        <div><div style="font:800 24px Inter;color:{t['fuerte']};letter-spacing:-.02em">Panel JB</div><div style="font:500 12.5px Inter;color:{t['tenue']};margin-top:2px">Buen día, Javier · sábado 19</div></div>
+        <div><div style="font:800 24px {t['fTit']};color:{t['fuerte']};letter-spacing:-.01em">Panel JB</div><div style="font:500 12.5px Inter;color:{t['tenue']};margin-top:2px">Buen día · sábado 19</div></div>
         <div style="width:40px;height:40px;border-radius:20px;background:{t['card']};border:1px solid {t['borde']};display:flex;align-items:center;justify-content:center;color:{t['fuerte']}">{svg('search',18)}</div></div>
       <div style="display:flex;gap:8px;margin-bottom:10px">{rapido('trabajo','Nueva<br>jornada')}{rapido('gastos','Anotar<br>gasto')}{rapido('presupuestos','Nuevo<br>presupuesto')}{rapido('calendario','Nuevo<br>evento')}</div>
       <div style="display:flex;flex-direction:column;gap:10px">{musica}{agenda}{ultimo}{revisar}</div>
-    </div>{puntos(t,0,abajo=26)}{gesto(t)}'''
+    </div>{puntos(t,0,abajo=26)}{navegacion(t)}'''
+
+def chip(t, txt, on=False):
+    return (f'<div class="chip" style="{"background:"+t["azul"]+";color:"+t["sobreAzul"]+";border:1px solid transparent" if on else "background:"+t["cardS"]+";color:"+t["suave"]+";border:1px solid "+t["borde"]}">{txt}</div>')
 
 def cajon(oscuro):
     t = T(oscuro)
-    chips = ''.join(f'<div class="chip" style="{"background:"+t["azul"]+";color:#fff;border:1px solid transparent" if i==0 else "background:"+t["cardS"]+";color:"+t["suave"]+";border:1px solid "+t["borde"]}">{c}</div>'
-                    for i, c in enumerate(['Todas','JB','Trabajo','Comunicación','Dinero','Ocio','Herramientas']))
+    chips = ''.join(chip(t, c, i == 0) for i, c in enumerate(['Todas','JB','Trabajo','Comunicación','Dinero','Ocio','Herramientas']))
     lista = [('Ajustes','gear'),('Banco','bank'),('Calculadora','calc'),('Calendario',None,'calendario'),('Cámara','cam'),('Correo','mail'),
              ('Galería','img'),('Gastos',None,'gastos'),('Juegos','game'),('Mapas','map'),('Mensajes','msg'),('Música JB',None,'musica'),
              ('Navegador','web'),('Notas','note'),('Presupuestos',None,'presupuestos'),('Reloj','clock'),('Reseñas JB',None,'resenas'),
              ('Serie JB',None,'serie'),('Teléfono','tel'),('Trabajo',None,'trabajo'),('Videos','play'),('Archivos','folder'),
              ('Linterna','bolt'),('Herramientas','wrench')]
     g = ''.join(app(t, oscuro, x[0], k=(x[2] if len(x)>2 else None), g=x[1], size=52) for x in lista)
-    return f'''{fondo(t, oscuro)}<div style="position:absolute;inset:0;background:{t['bg']};opacity:.86;backdrop-filter:blur(30px)"></div>{barra_estado(t)}
+    return f'''{fondo(t, oscuro)}<div style="position:absolute;inset:0;background:{t['bg']};opacity:.86"></div>{barra_estado(t)}
     <div style="position:relative;padding:14px 18px 0">
       <div style="width:40px;height:4px;border-radius:2px;background:{t['tenue']};opacity:.5;margin:0 auto 14px"></div>
       <div style="display:flex;align-items:center;gap:10px;padding:13px 16px;border-radius:16px;background:{t['cardS']};border:1px solid {t['borde']};color:{t['tenue']}">
         {svg('search',18)}<span style="font:500 14.5px Inter;flex:1">Buscar apps, contactos, trabajos…</span><span style="font:600 10px Inter;padding:3px 6px;border-radius:6px;border:1px solid {t['borde']}">24</span></div>
       <div style="display:flex;gap:7px;margin:14px -18px 0;padding:0 18px;overflow:hidden">{chips}</div>
       <div class="grid" style="padding:18px 0 0;row-gap:16px">{g}</div>
-    </div>{gesto(t)}'''
+    </div>{navegacion(t)}'''
 
-def bloqueo(oscuro, hora, fecha):
+def bloqueo(oscuro, hora, fecha, aviso):
     t = T(oscuro)
+    fh = {'arcano': f'500 108px/1 Cormorant', 'runico': '400 92px/1 Cinzel'}.get(EST, '300 104px/1 Inter')
     return f'''{fondo(t, oscuro)}{barra_estado(t, '')}
     <div style="position:relative;text-align:center;padding-top:90px">
-      <div style="color:{t['fuerte']};opacity:.9">{svg('lock',20,t['fuerte'])}</div>
+      <div>{svg('lock',20,t['fuerte'])}</div>
       <div style="font:600 15px Inter;color:{t['suave']};margin-top:18px">{fecha}</div>
-      <div style="font:300 104px/1 Inter;letter-spacing:-.05em;color:{t['fuerte']};margin-top:6px">{hora}</div>
+      <div style="font:{fh};letter-spacing:-.03em;color:{t['fuerte']};margin-top:6px">{hora}</div>
     </div>
     <div style="position:absolute;left:20px;right:20px;bottom:120px;padding:14px;border-radius:20px;background:{t['card']};border:1px solid {t['borde']};backdrop-filter:blur(18px);display:flex;gap:12px;align-items:center">
-      {icono_jb('calendario',38)}<div><div style="font:700 13.5px Inter;color:{t['fuerte']}">Calendario JB</div><div style="font:500 12.5px Inter;color:{t['tenue']};margin-top:2px">{'Mañana 10:00 · Cambio de tablero' if oscuro else 'En 30 min · Comprar térmicas'}</div></div></div>
+      {icono_jb('calendario',38,t)}<div><div style="font:700 13.5px Inter;color:{t['fuerte']}">Calendario JB</div><div style="font:500 12.5px Inter;color:{t['tenue']};margin-top:2px">{aviso}</div></div></div>
     <div style="position:absolute;bottom:54px;left:0;right:0;display:flex;justify-content:space-between;padding:0 44px">
       <div class="redondo" style="background:{t['card']};border:1px solid {t['borde']}">{svg('bolt',20,t['fuerte'])}</div>
       <div class="redondo" style="background:{t['card']};border:1px solid {t['borde']}">{svg('cam',20,t['fuerte'],'transparent')}</div></div>
-    {gesto(t)}'''
+    {navegacion(t)}'''
 
-def ajustes(oscuro):
+def interruptor(t, on):
+    return (f'<div style="width:44px;height:26px;flex:none;border-radius:13px;background:{t["azul"] if on else t["borde"]};position:relative">'
+            f'<div style="position:absolute;top:3px;{"right" if on else "left"}:3px;width:20px;height:20px;border-radius:10px;background:#fff"></div></div>')
+
+def fila_ajuste(t, tit, sub, derecha):
+    return (f'<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid {t["borde"]}">'
+            f'<div><div style="font:600 14px Inter;color:{t["fuerte"]}">{tit}</div><div style="font:500 11.5px Inter;color:{t["tenue"]};margin-top:2px">{sub}</div></div>{derecha}</div>')
+
+def ajustes_tema(oscuro):
     t = T(oscuro)
     def opcion(ic, n, sub, on):
         return (f'<div style="flex:1;padding:14px 10px;border-radius:16px;text-align:center;background:{t["azulF"] if on else t["cardS"]};border:{"2px solid "+t["azul"] if on else "1px solid "+t["borde"]}">'
                 f'<div style="color:{t["azul"] if on else t["suave"]};display:flex;justify-content:center">{svg(ic,22)}</div>'
                 f'<div style="font:700 13.5px Inter;color:{t["fuerte"]};margin-top:8px">{n}</div><div style="font:500 10.5px Inter;color:{t["tenue"]};margin-top:3px">{sub}</div></div>')
     def mini(o):
-        tt = T(o)
-        return (f'<div style="flex:1;height:150px;border-radius:16px;overflow:hidden;position:relative;border:1px solid {t["borde"]}">{fondo(tt,o)}'
+        tt = PAL[(EST, o)]
+        return (f'<div style="flex:1;height:150px;border-radius:16px;overflow:hidden;position:relative;border:1px solid {t["borde"]}">{fondo(tt,o,"xMidYMid slice")}'
                 f'<div style="position:absolute;left:14px;top:18px;font:300 38px Inter;letter-spacing:-.04em;color:{tt["fuerte"]}">{"22:30" if o else "14:00"}</div>'
                 f'<div style="position:absolute;left:14px;bottom:12px;font:600 11px Inter;color:{tt["suave"]}">{"De noche" if o else "De día"}</div></div>')
-    def fila(tit, sub, val, sw=None):
-        right = (f'<div style="width:44px;height:26px;border-radius:13px;background:{t["azul"] if sw else t["borde"]};position:relative"><div style="position:absolute;top:3px;{"right" if sw else "left"}:3px;width:20px;height:20px;border-radius:10px;background:#fff"></div></div>'
-                 if sw is not None else f'<span style="font:600 13px Inter;color:{t["azul"]};display:flex;align-items:center;gap:2px">{val}{svg("chev",14)}</span>')
-        return (f'<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-top:1px solid {t["borde"]}">'
-                f'<div><div style="font:600 14px Inter;color:{t["fuerte"]}">{tit}</div><div style="font:500 11.5px Inter;color:{t["tenue"]};margin-top:2px">{sub}</div></div>{right}</div>')
+    eleg = f'<span style="font:600 13px Inter;color:{t["azul"]};display:flex;align-items:center;gap:2px">Elegir{svg("chev",14)}</span>'
     return f'''<div style="position:absolute;inset:0;background:{t['bg']}"></div>{barra_estado(t)}
     <div style="position:relative;padding:16px 20px 0">
-      <div style="display:flex;align-items:center;gap:12px">{icono_jb('launcher',40)}<div><div style="font:800 22px Inter;color:{t['fuerte']}">Tema</div><div style="font:500 12px Inter;color:{t['tenue']}">Launcher JB · inicio, panel, calendario y fondos</div></div></div>
+      <div style="display:flex;align-items:center;gap:12px">{icono_jb('launcher',40,t)}<div><div style="font:800 22px {t['fTit']};color:{t['fuerte']}">Tema</div><div style="font:500 12px Inter;color:{t['tenue']}">Launcher JB · inicio, panel, calendario y fondos</div></div></div>
       <div style="display:flex;gap:8px;margin-top:20px">{opcion('sun','Claro','Siempre',False)}{opcion('moon','Oscuro','Siempre',False)}{opcion('auto','Automático','Según el horario',True)}</div>
       <div style="margin-top:16px;padding:6px 16px 2px;border-radius:18px;background:{t['cardS']};border:1px solid {t['borde']}">
         <div style="padding:10px 0 12px"><div style="font:600 14px Inter;color:{t['fuerte']}">Horario</div>
           <div style="position:relative;height:30px;margin-top:12px;border-radius:15px;background:linear-gradient(90deg,#1e293b 0 29%,#dbeafe 29% 83%,#1e293b 83%)">
             <div style="position:absolute;left:29%;top:-6px;bottom:-6px;width:3px;border-radius:2px;background:{t['azul']}"></div><div style="position:absolute;left:83%;top:-6px;bottom:-6px;width:3px;border-radius:2px;background:{t['azul']}"></div></div>
           <div style="display:flex;justify-content:space-between;font:600 11.5px Inter;color:{t['tenue']};margin-top:8px"><span>00:00</span><span style="color:{t['fuerte']}">☀ 07:00</span><span style="color:{t['fuerte']}">☾ 20:00</span><span>24:00</span></div></div>
-        {fila('Seguir al sistema','Usar el modo oscuro programado de Android',None,False)}
-        {fila('Fondo de inicio','Circuito JB · claro y oscuro','Elegir')}
-        {fila('Fondo de bloqueo','Cambia solo con el tema',None,True)}
-        {fila('Íconos de otras apps','Con el marco de la colección JB',None,True)}
+        {fila_ajuste(t,'Seguir al sistema','Usar el modo oscuro programado de Android',interruptor(t,False))}
+        {fila_ajuste(t,'Estilo',NOMBRE_EST[EST] + ' · ' + DESC_EST[EST].split(' · ')[0],eleg)}
+        {fila_ajuste(t,'Fondo de bloqueo','Cambia solo con el tema',interruptor(t,True))}
+        {fila_ajuste(t,'Íconos de otras apps','Con el marco del estilo',interruptor(t,True))}
       </div>
-      <div class="titgrupo" style="color:{t['tenue']};padding:18px 2px 10px">VISTA PREVIA DEL BLOQUEO</div>
+      {titgrupo(t, 'VISTA PREVIA DEL BLOQUEO', 'padding:18px 2px 10px')}
       <div style="display:flex;gap:10px">{mini(False)}{mini(True)}</div>
-    </div>{gesto(t)}'''
+    </div>{navegacion(t)}'''
 
-PANT = {'inicio': inicio, 'calendario': calendario, 'panel': panel, 'cajon': cajon, 'ajustes': ajustes}
+def selector_estilo(oscuro):
+    """Ajustes → Estilo: elegir estética (Circuito, Arcano, Rúnico…) y de dónde sale el fondo."""
+    global EST
+    actual = EST; t = T(oscuro)
+    tarjetas = ''
+    for e in ['circuito', 'arcano', 'runico']:
+        EST = e; tt = PAL[(e, oscuro)]
+        sel = e == actual
+        tarjetas += (f'<div style="flex:1;border-radius:18px;overflow:hidden;background:{t["cardS"]};border:{"2px solid "+t["azul"] if sel else "1px solid "+t["borde"]}">'
+                     f'<div style="height:168px;position:relative;overflow:hidden">{fondo(tt, oscuro, "xMidYMid slice")}'
+                     f'<div style="position:absolute;left:10px;top:12px;transform:scale(.42);transform-origin:top left;width:300px">{reloj_inicio(tt)}</div>'
+                     f'<div style="position:absolute;left:10px;bottom:10px;display:flex;gap:5px">{icono_jb("serie",22,tt)}{icono_gen(tt,oscuro,"tel",22)}{icono_gen(tt,oscuro,"cam",22)}</div>'
+                     + (f'<div style="position:absolute;right:8px;top:8px;width:22px;height:22px;border-radius:11px;background:{t["azul"]};display:flex;align-items:center;justify-content:center;color:{t["sobreAzul"]};font:800 13px Inter">✓</div>' if sel else '') +
+                     f'</div><div style="padding:9px 10px 11px"><div style="font:700 13.5px {tt["fTit"]};color:{t["fuerte"]}">{NOMBRE_EST[e]}</div>'
+                     f'<div style="font:500 10px/1.3 Inter;color:{t["tenue"]};margin-top:3px">{DESC_EST[e]}</div></div></div>')
+    EST = actual
+    def radio(tit, sub, on):
+        return (f'<div style="display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid {t["borde"]}">'
+                f'<div style="width:20px;height:20px;flex:none;border-radius:10px;border:2px solid {t["azul"] if on else t["tenue"]};display:flex;align-items:center;justify-content:center">'
+                f'{"<div style=\'width:10px;height:10px;border-radius:5px;background:"+t["azul"]+"\'></div>" if on else ""}</div>'
+                f'<div><div style="font:600 14px Inter;color:{t["fuerte"]}">{tit}</div><div style="font:500 11.5px Inter;color:{t["tenue"]};margin-top:2px">{sub}</div></div></div>')
+    seg = ''.join(f'<div style="flex:1;text-align:center;padding:8px 0;border-radius:10px;font:600 12.5px Inter;{"background:"+t["azul"]+";color:"+t["sobreAzul"] if i==1 else "color:"+t["suave"]}">{x}</div>'
+                  for i, x in enumerate(['Quieto', 'Suave', 'Vivo']))
+    return f'''<div style="position:absolute;inset:0;background:{t['bg']}"></div>{barra_estado(t)}
+    <div style="position:relative;padding:16px 18px 0">
+      <div style="font:800 22px {t['fTit']};color:{t['fuerte']}">Estilo</div><div style="font:500 12px Inter;color:{t['tenue']};margin-top:2px">Cambia fondo, íconos, reloj y tipografías. El tema claro / oscuro va aparte.</div>
+      <div style="display:flex;gap:8px;margin-top:16px">{tarjetas}</div>
+      {titgrupo(t, 'FONDO DE PANTALLA', 'padding:18px 2px 6px')}
+      <div style="padding:0 14px;border-radius:18px;background:{t['cardS']};border:1px solid {t['borde']}">
+        <div style="margin-top:-1px"></div>
+        {radio('Animado del estilo','Se mueve suave; claro de día y oscuro de noche',True)}
+        {radio('Fijo del estilo','La misma imagen, sin animación (gasta menos batería)',False)}
+        {radio('Una foto mía','Con un velo del tema para que se lea todo',False)}
+        {radio('El fondo del sistema','Wallpaper Engine u otro fondo animado de Android',False)}
+      </div>
+      <div style="margin-top:10px;padding:12px 14px 4px;border-radius:18px;background:{t['cardS']};border:1px solid {t['borde']}">
+        <div style="font:600 14px Inter;color:{t['fuerte']}">Movimiento</div>
+        <div style="display:flex;gap:4px;margin:10px 0 10px;padding:3px;border-radius:12px;background:{t['bg']}">{seg}</div>
+        {fila_ajuste(t,'Pausar con ahorro de batería','Y cuando hay una app abierta encima',interruptor(t,True))}
+      </div>
+    </div>{navegacion(t)}'''
 
+def busqueda(oscuro):
+    t = T(oscuro)
+    def grupo(tit, filas):
+        return (f'<div style="font:700 11px Inter;letter-spacing:.12em;color:{t["tenue"]};padding:14px 4px 8px">{tit}</div>'
+                f'<div style="border-radius:16px;background:{t["cardS"]};border:1px solid {t["borde"]};padding:2px 12px">{filas}</div>')
+    def fila(ic, tit, sub, accion=None, primero=False):
+        return (f'<div style="display:flex;align-items:center;gap:11px;padding:10px 0;{"" if primero else "border-top:1px solid "+t["borde"]}">{ic}'
+                f'<div style="flex:1;min-width:0"><div style="font:600 13.5px Inter;color:{t["fuerte"]}">{tit[0]}{f'<b style="background:{t["azulF"]};color:{t["azul"]};border-radius:4px;padding:0 2px">{tit[1]}</b>' if tit[1] else ''}{tit[2]}</div>'
+                f'<div style="font:500 11.5px Inter;color:{t["tenue"]};margin-top:2px">{sub}</div></div>{accion or ""}</div>')
+    boton = lambda g: f'<div style="width:34px;height:34px;border-radius:17px;background:{t["azulF"]};display:flex;align-items:center;justify-content:center">{svg(g,16,t["azul"],t["azulF"])}</div>'
+    inic = f'<div style="width:34px;height:34px;flex:none;border-radius:17px;background:linear-gradient(135deg,#f472b6,#a855f7);display:flex;align-items:center;justify-content:center;font:700 13px Inter;color:#fff">CI</div>'
+    return f'''{fondo(t, oscuro)}<div style="position:absolute;inset:0;background:{t['bg']};opacity:.9"></div>{barra_estado(t)}
+    <div style="position:relative;padding:14px 18px 0">
+      <div style="display:flex;align-items:center;gap:10px;padding:13px 16px;border-radius:16px;background:{t['cardS']};border:2px solid {t['azul']}">
+        {svg('search',18,t['azul'])}<span style="font:600 15px Inter;color:{t['fuerte']};flex:1">inventada<span style="display:inline-block;width:2px;height:17px;background:{t['azul']};vertical-align:-3px;margin-left:1px"></span></span><span style="font:600 12px Inter;color:{t['tenue']}">✕</span></div>
+      <div style="display:flex;gap:7px;margin-top:12px">{chip(t,'Todo',True)}{chip(t,'Contactos')}{chip(t,'Trabajos')}{chip(t,'Presupuestos')}</div>
+      {grupo('CONTACTOS', fila(inic, ('Clienta ','Inventada',''), '11 2222-3333 · Calle Falsa 123', f'<div style="display:flex;gap:6px">{boton("tel")}{boton("msg")}</div>', True))}
+      {grupo('EN SERIE JB',
+        fila(icono_jb('trabajo',34,t), ('Clienta ','Inventada',' · Jornada del 04/12'), 'Trabajos Propios · $61.000', None, True) +
+        fila(icono_jb('presupuestos',34,t), ('Clienta ','Inventada',' · Instalación de tira LED'), 'Presupuesto enviado · $159.972') +
+        fila(icono_jb('calendario',34,t), ('Clienta ','Inventada',' · Cambio de tablero'), 'Hoy 10:00 · Calendario') +
+        fila(icono_jb('gastos',34,t), ('Clienta ','Inventada',' · Cobro'), 'Ingreso · 04/12 · $61.000'))}
+      {grupo('ACCIONES', fila(icono_gen(t,oscuro,'map',34), ('Cómo llegar a Calle Falsa 123','',''), 'Abre el mapa', None, True) +
+        fila(icono_jb('presupuestos',34,t), ('Nuevo presupuesto para Clienta ','Inventada',''), 'Con el cliente y la dirección ya puestos'))}
+    </div>{navegacion(t)}'''
+
+def modo_obra(oscuro):
+    t = T(oscuro)
+    check = lambda txt, ok: (f'<div style="display:flex;gap:10px;align-items:center;padding:6px 0"><div style="width:20px;height:20px;flex:none;border-radius:6px;'
+                             f'{"background:"+t["verde"]+";" if ok else "border:2px solid "+t["tenue"]+";"}display:flex;align-items:center;justify-content:center;color:#fff;font:800 12px Inter">{"✓" if ok else ""}</div>'
+                             f'<span style="font:500 13.5px Inter;color:{t["fuerte"] if not ok else t["tenue"]};{"text-decoration:line-through" if ok else ""}">{txt}</span></div>')
+    acc = lambda g, n, prim=False: (f'<div style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 0;border-radius:12px;font:600 12.5px Inter;'
+                                    f'{"background:"+t["azul"]+";color:"+t["sobreAzul"] if prim else "background:"+t["azulF"]+";color:"+t["azul"]}">{svg(g,15,t["sobreAzul"] if prim else t["azul"],"transparent")}{n}</div>')
+    apps = ''.join(app(t, oscuro, n, k=k, g=g) for n, k, g in [('Trabajo','trabajo',None),('Gastos','gastos',None),('Presupuestos','presupuestos',None),('Calendario','calendario',None),
+                                                               ('Calculadora',None,'calc'),('Linterna',None,'bolt'),('Cámara',None,'cam'),('Mapas',None,'map')])
+    return f'''{fondo(t, oscuro)}{barra_estado(t, '10:12')}
+    <div style="position:relative;padding:18px 20px 0">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="font:300 54px/1 {t['fReloj']};letter-spacing:-.03em;color:{t['fuerte']}">10:12</div>
+        <div class="chip" style="background:{'rgba(245,158,11,.15)' if oscuro else '#FEF3C7'};color:{t['ambar']};border:1px solid {'rgba(245,158,11,.35)' if oscuro else '#FCD34D'}">{svg('wrench',13,t['ambar'])} Modo Obra · hasta 18:00</div></div>
+      <div style="margin-top:16px">{tarjeta(t, 'TRABAJO DE AHORA', f"""
+        <div style="font:700 17px Inter;color:{t['fuerte']}">Cambio de tablero seccional</div>
+        <div style="font:500 12.5px Inter;color:{t['tenue']};margin-top:4px">10:00 – 14:00 · Calle Falsa 123 · Clienta Inventada</div>
+        <div style="display:flex;gap:8px;margin-top:12px">{acc('map','Cómo llegar')}{acc('tel','Llamar')}{acc('bolt','Empezar jornada',True)}</div>""", icono_jb('calendario',20,t))}</div>
+      <div style="margin-top:10px">{tarjeta(t, 'MATERIALES', check('Térmica bipolar 2 × 20 A', True) + check('Disyuntor diferencial 2 × 40 A', False) + check('Cable 2,5 mm² · 2 rollos', False) + check('Riel DIN y borneras', True), icono_jb('presupuestos',20,t), f'<span style="font:600 12px Inter;color:{t["azul"]}">2 de 4</span>')}</div>
+      {titgrupo(t, 'PARA LA OBRA', 'padding:18px 6px 12px')}
+      <div class="grid" style="padding:0">{apps}</div>
+      <div style="text-align:center;font:500 11.5px Inter;color:{t['tenue']};margin-top:14px">Juegos y redes, ocultos hasta las 18:00 · <b style="color:{t['azul']}">Mostrar igual</b></div>
+    </div>{navegacion(t)}'''
+
+# ------------------------------------------------------------------ CSS, página y composiciones
 CSS = f'''
 @font-face{{font-family:Inter;font-weight:300;src:url({F('Inter-400.ttf')})}}
-@font-face{{font-family:Inter;font-weight:200;src:url({F('Inter-400.ttf')})}}
 @font-face{{font-family:Inter;font-weight:400;src:url({F('Inter-400.ttf')})}}
 @font-face{{font-family:Inter;font-weight:500;src:url({F('Inter-500.ttf')})}}
 @font-face{{font-family:Inter;font-weight:600;src:url({F('Inter-600.ttf')})}}
 @font-face{{font-family:Inter;font-weight:700;src:url({F('Inter-700.ttf')})}}
 @font-face{{font-family:Inter;font-weight:800;src:url({F('Inter-800.ttf')})}}
-*{{box-sizing:border-box;margin:0}} body{{font-family:Inter;-webkit-font-smoothing:antialiased}}
+@font-face{{font-family:Cinzel;font-weight:400;src:url({F('cinzel-latin-400-normal.woff2')})}}
+@font-face{{font-family:Cinzel;font-weight:600;src:url({F('cinzel-latin-600-normal.woff2')})}}
+@font-face{{font-family:Cinzel;font-weight:700 800;src:url({F('cinzel-latin-700-normal.woff2')})}}
+@font-face{{font-family:Cormorant;font-weight:500;src:url({F('cormorant-garamond-latin-500-normal.woff2')})}}
+@font-face{{font-family:Cormorant;font-weight:600;src:url({F('cormorant-garamond-latin-600-normal.woff2')})}}
+@font-face{{font-family:Cormorant;font-weight:500;font-style:italic;src:url({F('cormorant-garamond-latin-500-italic.woff2')})}}
+@font-face{{font-family:Runic;src:url({F('noto-sans-runic-runic-400-normal.woff2')})}}
+*{{box-sizing:border-box;margin:0;font-feature-settings:"lnum" 1 !important}} body{{font-family:Inter;-webkit-font-smoothing:antialiased;font-variant-numeric:lining-nums}} text{{font-variant-numeric:lining-nums}}
 .tel{{width:412px;height:915px;position:relative;overflow:hidden;border-radius:44px;flex:none}}
 .marco{{padding:10px;border-radius:54px;background:linear-gradient(160deg,#3f3f46,#18181b 40%,#09090b);box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 0 0 1.5px rgba(255,255,255,.12);flex:none;position:relative}}
 .marco::after{{content:"";position:absolute;top:24px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:6px;background:#000;box-shadow:inset 0 0 0 2px #1f1f23}}
-.fondo{{position:absolute;inset:0}} .trazas{{position:absolute;inset:0;width:100%;height:100%}}
+.fondo{{position:absolute;inset:0}} .trazas{{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}}
 .estado{{position:relative;height:40px;padding:12px 26px 0;display:flex;justify-content:space-between;font:600 14px Inter}}
-.titgrupo{{position:relative;font:700 11px Inter;letter-spacing:.14em;padding:0 26px 12px}}
+.titgrupo{{position:relative;padding:0 26px 12px}}
 .grid{{position:relative;display:grid;grid-template-columns:repeat(4,1fr);row-gap:18px;padding:0 14px 14px}}
 .app{{display:flex;flex-direction:column;align-items:center;gap:7px}}
-.nom{{font:500 11.5px Inter;text-shadow:0 1px 2px rgba(0,0,0,.08);white-space:nowrap}}
+.nom{{font:500 11.5px Inter;white-space:nowrap}}
 .chip{{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;font:600 12px Inter;white-space:nowrap;backdrop-filter:blur(14px)}}
 .boton{{display:inline-flex;align-items:center;gap:5px;padding:8px 13px;border-radius:12px;font:600 13px Inter}}
-.puntos{{position:absolute;left:0;right:0;bottom:122px;display:flex;justify-content:center;gap:6px}}
-.puntos span{{height:6px;border-radius:3px;display:block}}
-.dock{{position:absolute;left:14px;right:14px;bottom:30px;height:78px;border-radius:28px;display:flex;justify-content:space-around;align-items:center;backdrop-filter:blur(22px)}}
+.puntos{{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:6px}} .puntos span{{height:6px;border-radius:3px;display:block}}
+.dock{{position:absolute;left:14px;right:14px;height:78px;border-radius:28px;display:flex;justify-content:space-around;align-items:center;backdrop-filter:blur(22px)}}
 .gesto{{position:absolute;bottom:9px;left:50%;width:120px;margin-left:-60px;height:4.5px;border-radius:3px;opacity:.75}}
 .redondo{{width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(14px)}}
+/* animaciones de los fondos: todas con período L (o divisor) para que el GIF empalme */
+@keyframes gira{{to{{transform:rotate(var(--giro))}}}}
+.gira{{animation:gira {L}ms linear infinite}}
+@keyframes late{{0%,100%{{opacity:.35}}50%{{opacity:1}}}}
+.late{{animation:late {L//2}ms ease-in-out infinite}}
+@keyframes pulso{{from{{stroke-dashoffset:0}}to{{stroke-dashoffset:-100}}}}
+.pulso{{stroke-dasharray:7 93;animation:pulso {L}ms linear infinite}}
+@keyframes sube{{0%{{transform:translate(0,var(--alto));opacity:0}}15%{{opacity:1}}85%{{opacity:1}}100%{{transform:translate(var(--dx),0);opacity:0}}}}
+.sube{{animation:sube linear infinite}}
+@keyframes cae{{0%{{transform:translate(0,-10px)}}100%{{transform:translate(var(--dx),var(--alto))}}}}
+.cae{{animation:cae linear infinite}}
+@keyframes runa{{0%,100%{{opacity:.35}}8%{{opacity:1}}22%{{opacity:.35}}}}
+.runa{{animation:runa {L}ms linear infinite}}
+@keyframes ola{{0%,100%{{transform:translate(-30px,0) scale(1,1)}}50%{{transform:translate(40px,14px) scale(1.15,.85)}}}}
+.ola{{animation:ola {L}ms ease-in-out infinite;transform-box:fill-box;transform-origin:center}}
 '''
+JS = "<script>window.fijar=ms=>document.getAnimations().forEach(a=>{a.pause();a.currentTime=ms;});</script>"
 
 def tel(html, marco=True):
     t = f'<div class="tel">{html}</div>'
     return f'<div class="marco">{t}</div>' if marco else t
 
 def pagina(cuerpo, fondo_pag, ancho):
-    return f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body style="background:{fondo_pag};width:{ancho}px">{cuerpo}</body></html>'
+    return f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style>{JS}</head><body style="background:{fondo_pag};width:{ancho}px">{cuerpo}</body></html>'
 
 def rotulo(txt, sub, oscuro=True):
     c = '#FAFAFA' if oscuro else '#18181B'; s = '#A1A1AA' if oscuro else '#71717A'
@@ -341,63 +612,212 @@ def rotulo(txt, sub, oscuro=True):
 
 FONDO_OSC = 'radial-gradient(80% 60% at 50% 0%, #172554 0%, #09090B 60%)'
 FONDO_CLA = 'radial-gradient(80% 60% at 50% 0%, #dbeafe 0%, #F4F4F5 60%)'
+FONDOS_PAG = {('arcano', True): 'radial-gradient(80% 60% at 50% 0%, #3b1d6e 0%, #0b0714 62%)', ('arcano', False): 'radial-gradient(80% 60% at 50% 0%, #f5e3bd 0%, #efe6d3 60%)',
+              ('runico', True): 'radial-gradient(80% 60% at 50% 0%, #0f3b3f 0%, #05100f 62%)', ('runico', False): 'radial-gradient(80% 60% at 50% 0%, #cfe8ef 0%, #eef4f6 60%)'}
 
-def composicion(items, oscuro=True, titulo=None, flechas=False):
+def composicion(items, oscuro=True, titulo=None, flechas=False, fondo_pag=None):
+    """items = [(estilo, función de pantalla, rótulo, subrótulo)]; la función recibe oscuro."""
+    global EST
     cols = []
-    for i, (h, r, s) in enumerate(items):
-        cols.append(f'<div style="display:flex;flex-direction:column;align-items:center">{tel(h)}{rotulo(r, s, oscuro)}</div>')
+    for i, (e, fn, r, s) in enumerate(items):
+        EST = e
+        cols.append(f'<div style="display:flex;flex-direction:column;align-items:center">{tel(fn())}{rotulo(r, s, oscuro)}</div>')
         if flechas and i < len(items) - 1:
             c = '#60A5FA' if oscuro else '#2563EB'
             cols.append(f'<div style="align-self:center;margin-top:-60px;display:flex;flex-direction:column;align-items:center;gap:6px;font:600 13px Inter;color:{c}"><span style="font-size:30px">⇆</span>deslizá</div>')
+    EST = 'circuito'
     tit = ''
     if titulo:
         c = '#FAFAFA' if oscuro else '#18181B'; s = '#A1A1AA' if oscuro else '#52525B'
         tit = f'<div style="text-align:center;padding:56px 0 8px"><div style="font:800 40px Inter;letter-spacing:-.02em;color:{c}">{titulo[0]}</div><div style="font:500 18px Inter;color:{s};margin-top:10px">{titulo[1]}</div></div>'
     n = len(items)
     ancho = n * 432 + (n - 1) * (110 if flechas else 48) + 140
-    cuerpo = f'<div id="c" style="padding:30px 70px 60px;background:{FONDO_OSC if oscuro else FONDO_CLA}">{tit}<div style="display:flex;justify-content:center;gap:{"24px" if flechas else "48px"};margin-top:30px">{"".join(cols)}</div></div>'
+    fp = fondo_pag or (FONDO_OSC if oscuro else FONDO_CLA)
+    cuerpo = f'<div id="c" style="padding:30px 70px 60px;background:{fp}">{tit}<div style="display:flex;justify-content:center;gap:{"24px" if flechas else "48px"};margin-top:30px">{"".join(cols)}</div></div>'
     return pagina(cuerpo, '#09090B' if oscuro else '#F4F4F5', ancho), ancho
 
+def con(e, fn, *a):
+    """Arma la pantalla fn(*a) con el estilo e (las funciones leen el estilo global al construirse)."""
+    def f():
+        global EST
+        prev = EST; EST = e
+        try: return fn(*a)
+        finally: EST = prev
+    return f
+
 def banner():
-    t = T(True)
+    global EST
+    EST = 'circuito'; t = T(True)
     peq = lambda h: f'<div style="transform:scale(.62);transform-origin:top left;width:{432*.62}px;height:{935*.62}px">{tel(h)}</div>'
+    EST = 'arcano'; ph_a = peq(inicio(True)); EST = 'runico'; ph_r = peq(inicio(True)); EST = 'circuito'; ph_c = peq(inicio(True))
     cuerpo = f'''<div id="c" style="width:1600px;height:640px;position:relative;overflow:hidden;background:#07070a">
-      <div style="position:absolute;inset:0">{fondo(t, True)}</div>
-      <div style="position:absolute;left:96px;top:150px;width:600px">
+      <div style="position:absolute;inset:0">{fondo(t, True, 'xMidYMid slice')}</div>
+      <div style="position:absolute;left:96px;top:140px;width:600px">
         <div style="display:flex;align-items:center;gap:18px"><img src="{F('launcher.svg')}" style="width:84px;height:84px;border-radius:22px;box-shadow:0 12px 30px rgba(0,0,0,.5)">
           <div style="font:800 64px Inter;letter-spacing:-.03em;color:#FAFAFA">Launcher <span style="color:#60A5FA">JB</span></div></div>
         <div style="font:500 24px/1.45 Inter;color:#D4D4D8;margin-top:28px">La pantalla de inicio de mi celular, hecha a medida:
-          todas las apps JB juntas, el calendario a un deslizamiento y un tema claro, oscuro o automático.</div>
-        <div style="display:flex;gap:10px;margin-top:30px">
-          {''.join(f'<img src="{F(JB[k][1])}" style="width:52px;height:52px;border-radius:14px">' for k in ['serie','trabajo','gastos','presupuestos','calendario','musica','resenas'])}</div>
+          todas las apps JB juntas, el calendario a un deslizamiento y estilos que cambian todo.</div>
+        <div style="display:flex;gap:10px;margin-top:26px;font:600 15px Inter">
+          <span style="padding:8px 14px;border-radius:999px;background:rgba(59,130,246,.18);color:#BFDBFE;border:1px solid rgba(96,165,250,.4)">Circuito</span>
+          <span style="padding:8px 14px;border-radius:999px;background:rgba(124,58,237,.2);color:#E9C46A;border:1px solid rgba(233,196,106,.4);font-family:Cinzel">Arcano</span>
+          <span style="padding:8px 14px;border-radius:999px;background:rgba(20,184,166,.16);color:#99F6E4;border:1px solid rgba(94,234,212,.4);font-family:Cinzel">Rúnico</span>
+          <span style="padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.06);color:#D4D4D8;border:1px solid rgba(255,255,255,.14)">Claro · Oscuro · Auto</span></div>
       </div>
       <div style="position:absolute;right:40px;top:40px;display:flex;gap:22px;transform:rotate(-4deg) scale(.92);transform-origin:right top">
-        <div style="margin-top:70px">{peq(panel(True))}</div><div>{peq(inicio(True))}</div><div style="margin-top:70px">{peq(calendario(True))}</div></div>
+        <div style="margin-top:70px">{ph_a}</div><div>{ph_c}</div><div style="margin-top:70px">{ph_r}</div></div>
     </div>'''
     return pagina(cuerpo, '#07070a', 1600), 1600
 
+def capas():
+    """Diagrama en capas: fondo (propio o Wallpaper Engine) · Launcher JB transparente · sistema."""
+    global EST
+    EST = 'runico'; t = T(True)
+    capa = lambda contenido, z, borde: (f'<div style="position:absolute;left:0;top:0;width:412px;height:915px;border-radius:44px;overflow:hidden;'
+                                        f'transform:translateZ({z}px);border:2px solid {borde};box-shadow:0 30px 60px rgba(0,0,0,.35)">{contenido}</div>')
+    fondo_c = fondo(t, True)
+    launcher_c = f'<div style="position:absolute;inset:0;background:rgba(255,255,255,.03)"></div>{inicio(True, con_fondo=False, con_sistema=False)}'
+    sistema_c = f'<div style="position:absolute;inset:0;background:rgba(255,255,255,.02)"></div>{barra_estado(t)}{navegacion(t)}'
+    EST = 'circuito'
+    etiqueta = lambda top, n, tit, sub, col: (f'<div style="position:absolute;left:1000px;top:{top}px;width:470px">'
+        f'<div style="display:flex;align-items:center;gap:12px"><div style="width:36px;height:36px;border-radius:18px;background:{col};color:#09090B;font:800 17px Inter;display:flex;align-items:center;justify-content:center">{n}</div>'
+        f'<div style="font:800 24px Inter;color:#FAFAFA">{tit}</div></div><div style="font:500 16px/1.5 Inter;color:#A1A1AA;margin:8px 0 0 48px">{sub}</div></div>')
+    cuerpo = f'''<div id="c" style="width:1560px;height:1100px;position:relative;overflow:hidden;background:{FONDO_OSC}">
+      <div style="position:absolute;left:70px;top:50px;font:800 40px Inter;color:#FAFAFA;letter-spacing:-.02em">Cómo se apila la pantalla</div>
+      <div style="position:absolute;left:70px;top:106px;font:500 18px Inter;color:#A1A1AA">El launcher es transparente: debajo puede ir su propio fondo animado o el de cualquier app de fondos.</div>
+      <div style="position:absolute;left:290px;top:300px;perspective:2400px">
+        <div style="position:relative;width:412px;height:915px;transform:rotateX(58deg) rotateZ(-38deg) scale(.74);transform-style:preserve-3d;transform-origin:center 50%">
+          {capa(fondo_c, 0, 'rgba(94,234,212,.5)')}{capa(launcher_c, 190, 'rgba(96,165,250,.6)')}{capa(sistema_c, 380, 'rgba(255,255,255,.35)')}
+        </div></div>
+      {etiqueta(300, 3, 'Sistema (Android)', 'Barra de arriba, notificaciones y navegación. No las toca el launcher.', '#E4E4E7')}
+      {etiqueta(540, 2, 'Launcher JB', 'Reloj, colección JB, apps, dock y paneles. Fondo transparente, con el estilo elegido.', '#60A5FA')}
+      {etiqueta(790, 1, 'Fondo de pantalla', 'El animado del estilo (Circuito, Arcano, Rúnico), una foto propia, o el fondo del sistema: Wallpaper Engine u otro fondo animado de Android.', '#5EEAD4')}
+    </div>'''
+    return pagina(cuerpo, '#09090B', 1560), 1560
+
+def muestrario_iconos():
+    """La misma colección con el marco y el tinte de cada estilo, en oscuro y en claro."""
+    global EST
+    tarjetas = ''
+    for o in (True, False):
+        fila = ''
+        for e in ['circuito', 'arcano', 'runico']:
+            EST = e; t = T(o)
+            ics = ''.join(f'<div style="display:flex;flex-direction:column;align-items:center;gap:6px">{icono_jb(k,52,t)}<span style="font:500 11px Inter;color:{t["fuerte"]}">{JB[k][0].replace(" JB","")}</span></div>' for k in ['serie','trabajo','calendario','musica'])
+            ics += ''.join(f'<div style="display:flex;flex-direction:column;align-items:center;gap:6px">{icono_gen(t,o,g,52)}<span style="font:500 11px Inter;color:{t["fuerte"]}">{n}</span></div>' for g, n in [('tel','Teléfono'),('msg','Mensajes'),('cam','Cámara'),('bank','Banco')])
+            fila += (f'<div style="flex:1;position:relative;border-radius:26px;overflow:hidden;border:1px solid {t["borde"]};height:330px">{fondo(t, o, "xMidYMid slice")}'
+                     f'<div style="position:relative;padding:22px 22px 0"><div style="font:700 20px {t["fTit"]};color:{t["fuerte"]}">{NOMBRE_EST[e]} <span style="font:500 13px Inter;color:{t["tenue"]}">· {"oscuro" if o else "claro"}</span></div>'
+                     f'<div style="display:grid;grid-template-columns:repeat(4,1fr);row-gap:18px;margin-top:22px;padding:18px 6px;border-radius:20px;background:{t["card"]};backdrop-filter:blur(16px);border:1px solid {t["borde"]}">{ics}</div></div></div>')
+        tarjetas += f'<div style="display:flex;gap:24px;margin-top:24px">{fila}</div>'
+    EST = 'circuito'
+    cuerpo = (f'<div id="c" style="padding:50px 60px 60px;background:{FONDO_OSC}"><div style="font:800 40px Inter;color:#FAFAFA;letter-spacing:-.02em;text-align:center">Íconos que cambian con el estilo</div>'
+              f'<div style="font:500 18px Inter;color:#A1A1AA;margin-top:10px;text-align:center">Las apps JB se tiñen con el color del estilo; las demás toman su marco: vidrio, filigrana dorada o piedra con escarcha.</div>{tarjetas}</div>')
+    return pagina(cuerpo, '#09090B', 1560), 1560
+
+def relojes():
+    """Variantes del reloj del inicio: digital (Circuito), esfera de grimorio (Arcano) y anillo de runas (Rúnico)."""
+    global EST
+    def caja(e, contenido, tit, sub):
+        global EST
+        EST = e; t = T(True)
+        return (f'<div style="flex:1;position:relative;height:520px;border-radius:30px;overflow:hidden;border:1px solid {t["borde"]}">{fondo(t, True, "xMidYMid slice", simple=True)}'
+                f'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">{contenido(t)}</div>'
+                f'<div style="position:absolute;left:24px;bottom:22px"><div style="font:700 20px {t["fTit"]};color:{t["fuerte"]}">{tit}</div><div style="font:500 13px Inter;color:{t["tenue"]};margin-top:4px">{sub}</div></div></div>')
+    def dig(t):
+        return (f'<div style="text-align:center"><div style="font:600 13px Inter;letter-spacing:.3em;color:{t["azul"]}">SÁBADO 19 · DIC</div>'
+                f'<div style="font:300 120px/1 Inter;letter-spacing:-.05em;color:{t["fuerte"]};margin-top:8px">08<span style="color:{t["azul"]}">:</span>50</div>'
+                f'<div style="height:2px;width:240px;margin:16px auto 0;background:linear-gradient(90deg,transparent,{t["azul"]},transparent)"></div>'
+                f'<div style="font:500 14px Inter;color:{t["suave"]};margin-top:12px">10:00 · Cambio de tablero</div></div>')
+    def esfera(t):
+        cx = cy = 170
+        romanos = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI']
+        nums = ''.join(f'<text x="{cx + 128*math.sin(math.radians(i*30)):.1f}" y="{cy - 128*math.cos(math.radians(i*30)) + 6:.1f}" text-anchor="middle" style="font:600 17px Cinzel;fill:{t["azul"]}">{r}</text>' for i, r in enumerate(romanos))
+        h, m = 8 + 50/60, 50
+        mano = lambda ang, lar, gro, col: f'<line x1="{cx}" y1="{cy}" x2="{cx + lar*math.sin(math.radians(ang)):.1f}" y2="{cy - lar*math.cos(math.radians(ang)):.1f}" stroke="{col}" stroke-width="{gro}" stroke-linecap="round"/>'
+        return (f'<svg width="340" height="340" viewBox="0 0 340 340">{circulo_magico(cx, cy, 165, "rgba(196,181,253,.5)", "#E9C46A", "HORA · TEMPUS · NOX · DIES · ", 3, 1, .8)}'
+                f'<circle cx="{cx}" cy="{cy}" r="112" fill="rgba(12,8,22,.75)" stroke="#E9C46A" stroke-width="1.2"/>{nums}'
+                f'{mano(h*30, 62, 5, "#F6EDDA")}{mano(m*6, 92, 3, "#E9C46A")}<circle cx="{cx}" cy="{cy}" r="6" fill="#E9C46A"/>'
+                f'<text x="{cx}" y="{cy+52}" text-anchor="middle" style="font:italic 500 18px Cormorant;fill:#E4D5B7">sábado 19</text></svg>')
+    def runas(t):
+        return (f'<svg width="360" height="360" viewBox="0 0 360 360">{anillo_runas(180, 180, 140, "#7FF5E3", "rgba(94,234,212,.8)", 22)}'
+                f'<text x="180" y="196" text-anchor="middle" style="font:400 64px Cinzel;fill:#ECF7FA">08·50</text>'
+                f'<text x="180" y="232" text-anchor="middle" style="font:600 12px Cinzel;letter-spacing:.3em;fill:#5EEAD4">SÁBADO · 19</text></svg>')
+    filas = caja('circuito', dig, 'Digital', 'Circuito · números finos y línea de luz') + caja('arcano', esfera, 'Esfera de grimorio', 'Arcano · números romanos dentro del círculo') + caja('runico', runas, 'Anillo de runas', 'Rúnico · las 24 runas se encienden en ola')
+    EST = 'circuito'
+    cuerpo = (f'<div id="c" style="padding:50px 60px 60px;background:{FONDO_OSC}"><div style="font:800 40px Inter;color:#FAFAFA;letter-spacing:-.02em;text-align:center">El reloj, a juego con el estilo</div>'
+              f'<div style="font:500 18px Inter;color:#A1A1AA;margin-top:10px;text-align:center">Arriba del inicio, y como reloj grande opcional en la pantalla de bloqueo (donde la marca lo permita).</div>'
+              f'<div style="display:flex;gap:24px;margin-top:34px">{filas}</div></div>')
+    return pagina(cuerpo, '#09090B', 1560), 1560
+
+# ------------------------------------------------------------------ trabajos
+def comp(*a, **k): return lambda: composicion(*a, **k)
+
+TRABAJOS = {
+  'banner': banner,
+  'pantallas': comp([('circuito', lambda: panel(True), 'Panel JB', 'a la izquierda'), ('circuito', lambda: inicio(True), 'Inicio', 'la primera que ves'),
+                     ('circuito', lambda: calendario(True), 'Calendario', 'a la derecha')], True, ('Tres pantallas, un deslizamiento', 'Panel ← Inicio → Calendario'), flechas=True),
+  'claro-oscuro': comp([('circuito', lambda: inicio(False), 'Claro', 'de día'), ('circuito', lambda: inicio(True), 'Oscuro', 'de noche')], True),
+  'claro-oscuro-panel': comp([('circuito', lambda: panel(False), 'Panel JB · claro', ''), ('circuito', lambda: calendario(False), 'Calendario · claro', '')], False),
+  'cajon': comp([('circuito', lambda: cajon(True), 'Todas las apps', 'deslizando hacia arriba'), ('circuito', lambda: ajustes_tema(True), 'Tema', 'claro · oscuro · automático')], True),
+  'bloqueo': comp([('circuito', lambda: bloqueo(False, '14:00', 'Sábado 19 de diciembre', 'En 30 min · Comprar térmicas'), 'Bloqueo de día', 'fondo claro'),
+                   ('circuito', lambda: bloqueo(True, '22:30', 'Sábado 19 de diciembre', 'Mañana 10:00 · Cambio de tablero'), 'Bloqueo de noche', 'fondo oscuro')], True),
+  'estilos': comp([('circuito', lambda: inicio(True), 'Circuito', DESC_EST['circuito']), ('arcano', lambda: inicio(True), 'Arcano', DESC_EST['arcano']),
+                   ('runico', lambda: inicio(True), 'Rúnico', DESC_EST['runico'])], True, ('Un launcher, tres estilos', 'Cada estilo cambia fondo, íconos, reloj y tipografías — en oscuro…')),
+  'estilos-claro': comp([('circuito', lambda: inicio(False), 'Circuito', 'claro'), ('arcano', lambda: inicio(False), 'Arcano', 'claro · pergamino'),
+                         ('runico', lambda: inicio(False), 'Rúnico', 'claro · escarcha')], False, ('…y en claro', 'El modo automático pasa de uno al otro según la hora')),
+  'arcano': comp([('arcano', lambda: panel(True), 'Panel JB', 'Arcano · oscuro'), ('arcano', lambda: calendario(True), 'Calendario', 'Arcano · oscuro'),
+                  ('arcano', lambda: bloqueo(False, '14:00', 'Sábado 19 de diciembre', 'En 30 min · Comprar térmicas'), 'Bloqueo', 'Arcano · claro, de día')],
+                 True, ('Arcano', 'Círculos de transmutación que giran, polvo dorado y tipografía de grimorio'), fondo_pag=FONDOS_PAG[('arcano', True)]),
+  'runico': comp([('runico', lambda: panel(False), 'Panel JB', 'Rúnico · claro'), ('runico', lambda: calendario(True), 'Calendario', 'Rúnico · oscuro'),
+                  ('runico', lambda: bloqueo(True, '22:30', 'Sábado 19 de diciembre', 'Mañana 10:00 · Cambio de tablero'), 'Bloqueo', 'Rúnico · oscuro, de noche')],
+                 True, ('Rúnico', 'Aurora boreal, nieve que cae y las 24 runas del futhark encendiéndose en ola'), fondo_pag=FONDOS_PAG[('runico', True)]),
+  'estilo-y-fondo': comp([('arcano', lambda: selector_estilo(True), 'Elegir estilo y fondo', 'incluye «el fondo del sistema»'),
+                          ('runico', lambda: ajustes_tema(False), 'Tema claro / oscuro', 'va aparte del estilo')], True),
+  'ideas': comp([('circuito', lambda: busqueda(True), 'Buscar en todo', 'contactos, trabajos, presupuestos y acciones'),
+                 ('circuito', lambda: modo_obra(False), 'Modo Obra', 'opcional, por horario')], True),
+  'android': comp([('circuito', lambda: inicio(True), 'Samsung, Motorola, Pixel…', 'con gestos'),
+                   ('circuito', lambda: inicio(True, True, 'botones'), 'Xiaomi (HyperOS)', 'con la barra de tres botones')], True,
+                  ('Cualquier Android', 'Es una app de inicio estándar: lo único que cambia entre marcas es la navegación')),
+  'capas': capas, 'iconos-estilos': muestrario_iconos, 'relojes': relojes,
+}
+GIFS = {'fondo-circuito': 'circuito', 'fondo-arcano': 'arcano', 'fondo-runico': 'runico'}
+
+async def hacer_gif(b, nombre, estilo, cuadros=60, ancho_salida=300):
+    """Recorre un ciclo completo (L ms) del inicio con el fondo animado y arma un GIF con paleta propia."""
+    global EST
+    EST = estilo; html = pagina(f'<div id="c" style="width:412px">{tel(inicio(True), marco=False)}</div>', '#000', 412); EST = 'circuito'
+    f = pathlib.Path(tempfile.gettempdir()) / f'_{nombre}.html'; f.write_text(html, encoding='utf-8')
+    pg = await b.new_page(viewport={'width': 412, 'height': 915}, device_scale_factor=1)
+    await pg.goto(f.as_uri()); await pg.wait_for_timeout(500)
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    for i in range(cuadros):
+        await pg.evaluate(f'fijar({i * L / cuadros})')
+        await pg.locator('.tel').screenshot(path=str(tmp / f'{i:03d}.png'), omit_background=True)
+    await pg.close()
+    fps = cuadros * 1000 / L
+    vf = f'fps={fps:.3f},scale={ancho_salida}:-1:flags=lanczos'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', f'{fps:.3f}', '-i', str(tmp / '%03d.png'), '-vf', f'{vf},palettegen=max_colors=160:stats_mode=full', str(tmp / 'pal.png')], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', f'{fps:.3f}', '-i', str(tmp / '%03d.png'), '-i', str(tmp / 'pal.png'),
+                    '-lavfi', f'{vf}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4', '-loop', '0', str(SALIDA / f'{nombre}.gif')], check=True)
+    shutil.rmtree(tmp)
+
 async def main():
-    out = SALIDA
-    trabajos = {
-      'banner': banner(),
-      'pantallas': composicion([(panel(True), 'Panel JB', 'a la izquierda'), (inicio(True), 'Inicio', 'la primera que ves'), (calendario(True), 'Calendario', 'a la derecha')],
-                               True, ('Tres pantallas, un deslizamiento', 'Panel ← Inicio → Calendario'), flechas=True),
-      'claro-oscuro': composicion([(inicio(False), 'Claro', 'de día'), (inicio(True), 'Oscuro', 'de noche')], True),
-      'claro-oscuro-panel': composicion([(panel(False), 'Panel JB · claro', ''), (calendario(False), 'Calendario · claro', '')], False),
-      'cajon': composicion([(cajon(True), 'Todas las apps', 'deslizando hacia arriba'), (ajustes(True), 'Tema', 'claro · oscuro · automático')], True),
-      'bloqueo': composicion([(bloqueo(False, '14:00', 'Sábado 19 de diciembre'), 'Bloqueo de día', 'fondo claro'), (bloqueo(True, '22:30', 'Sábado 19 de diciembre'), 'Bloqueo de noche', 'fondo oscuro')], True),
-    }
     solo = sys.argv[1:]
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--allow-file-access-from-files'])
-        for nombre, (html, ancho) in trabajos.items():
+        chrome = '/usr/bin/google-chrome'  # si no está, usa el Chromium de Playwright
+        b = await p.chromium.launch(args=['--allow-file-access-from-files'], **({'executable_path': chrome} if pathlib.Path(chrome).exists() else {}))
+        for nombre, fn in TRABAJOS.items():
             if solo and nombre not in solo: continue
-            f = pathlib.Path('/tmp') / f'_{nombre}.html'; f.write_text(html, encoding='utf-8')
-            pg = await b.new_page(viewport={'width': ancho, 'height': 800}, device_scale_factor=1.25 if nombre != 'banner' else 1.5)
-            await pg.goto(f.as_uri()); await pg.wait_for_timeout(400)
-            await pg.locator('#c').screenshot(path=str(out / f'{nombre}.png'))
-            await pg.close()
+            html, ancho = fn()
+            f = pathlib.Path(tempfile.gettempdir()) / f'_{nombre}.html'; f.write_text(html, encoding='utf-8')
+            pg = await b.new_page(viewport={'width': ancho, 'height': 800}, device_scale_factor=1.5 if nombre == 'banner' else 1.25)
+            await pg.goto(f.as_uri()); await pg.wait_for_timeout(500)
+            await pg.evaluate('fijar(1800)')   # instante «lindo» de las animaciones para la foto fija
+            await pg.locator('#c').screenshot(path=str(SALIDA / f'{nombre}.png'))
+            await pg.close(); print('·', nombre)
+        for nombre, e in GIFS.items():
+            if solo and nombre not in solo and 'gifs' not in solo: continue
+            await hacer_gif(b, nombre, e); print('·', nombre, '(gif)')
         await b.close()
-    print('ok')
 
-asyncio.run(main())
+if __name__ == '__main__':
+    asyncio.run(main())

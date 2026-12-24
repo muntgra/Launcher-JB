@@ -1,0 +1,47 @@
+# Instrucciones para Claude (y cualquier IA) en este repositorio
+
+**Launcher JB** es una pantalla de inicio (launcher) para Android que diseña Javier Boccanera.
+Junta sus apps «JB» (Serie JB, Música JB, Reseñas JB…) y le da al celular estilos visuales
+completos (Circuito, Arcano, Rúnico), cada uno en claro y oscuro.
+
+## Antes de hacer cualquier cosa
+
+1. **Leé [CONCEPTO.md](CONCEPTO.md) completo.** Es la memoria del proyecto: qué pidió Javier, qué
+   se decidió, los límites de Android, las notas técnicas y los pendientes.
+2. Mirá el [README.md](README.md) y las imágenes de `docs/` para ver cómo se imaginó cada pantalla.
+3. Si Javier pregunta «¿te acordás de este proyecto?», resumile en castellano el estado, lo
+   decidido y los pendientes de la sección 8 de CONCEPTO.md.
+
+## Estado y reglas
+
+- **Es un CONCEPTO.** No hay código de la app. **No empieces a implementarla hasta que Javier lo
+  pida explícitamente.** Mientras tanto se trabaja sobre la página, las maquetas y CONCEPTO.md.
+- **Prioridad: la estética.** Nada de interfaces genéricas: cada estilo tiene que sentirse propio
+  (paleta, tipografía, materiales, animación).
+- **Android en general**, no solo su Xiaomi: nada que dependa de una marca. Avisá siempre de los
+  límites reales (gestos en HyperOS, bloqueo no reemplazable).
+- **Seguridad:** sin root, sin bloqueos falsos, permisos mínimos y explicados.
+- **Respondé en castellano rioplatense**, claro y detallado.
+- **Datos inventados** en maquetas y pruebas. Nunca datos reales de Javier ni de sus clientes
+  (DNI, teléfono, correo, direcciones).
+- **Sin logos de marcas ajenas** en las maquetas: las apps de otros usan glifos genéricos.
+- **Runas:** usar el futhark completo como decoración; evitar runas sueltas o combinaciones
+  asociadas a grupos extremistas (ver CONCEPTO.md, estilo Rúnico).
+- Cuando se decida algo nuevo, **actualizá CONCEPTO.md** (decisiones, pendientes e historial) y,
+  si cambia lo que se ve, el README y las maquetas.
+
+## Maquetas
+
+- Se generan con `python docs/maquetas/maquetas.py` (Playwright + Chrome; `ffmpeg` para los GIF).
+  Recursos (íconos JB, tipografías OFL) en `docs/maquetas/recursos/`.
+- Los estilos se definen en `PAL` (paletas) y `fondo()` (fondos animados). Todas las animaciones son
+  periódicas en `L` ms para que los GIF empalmen sin salto.
+- Después de regenerar, **mirá cada imagen** antes de publicar (superposiciones, textos cortados).
+
+## Cuando llegue el momento de implementar
+
+- Flutter, solo Android; compila GitHub Actions y se publica el APK en Releases (mismo sistema que
+  Serie JB: ramas `revisar/…` con pruebas y capturas, y luego `main`).
+- Seguir las notas técnicas de CONCEPTO.md (sección 7): actividad HOME, `<queries>`,
+  `windowShowWallpaper` para Wallpaper Engine, `WallpaperManager` para el bloqueo, datos de las
+  apps JB por ContentProvider con permiso de firma.
