@@ -82,7 +82,7 @@ void main() {
     await t.pump();
     expect(find.textContaining('VIERNES 25'), findsOneWidget);
     expect(find.text('Navidad'), findsOneWidget);
-    await t.tap(find.text('Evento'));
+    await t.tap(find.byIcon(Icons.add_rounded));
     await t.pump();
     expect(s.abiertasCon.last.$2, {'dia': '2026-12-25'});
   });

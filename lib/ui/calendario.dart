@@ -59,10 +59,11 @@ class _PantallaCalendarioState extends State<PantallaCalendario> {
             customBorder: const StadiumBorder(),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              padding: EdgeInsets.symmetric(horizontal: texto.isEmpty ? 10 : 14, vertical: 9),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (icono != null) ...[Icon(icono, size: 18, color: lleno ? p.sobreAcento : p.fuerte), const SizedBox(width: 4)],
-                Text(texto, style: p.texto(14, peso: FontWeight.w600, color: lleno ? p.sobreAcento : p.fuerte)),
+                if (icono != null) Icon(icono, size: texto.isEmpty ? 22 : 18, color: lleno ? p.sobreAcento : p.fuerte),
+                if (icono != null && texto.isNotEmpty) const SizedBox(width: 4),
+                if (texto.isNotEmpty) Text(texto, style: p.texto(14, peso: FontWeight.w600, color: lleno ? p.sobreAcento : p.fuerte)),
               ]),
             ),
           ),
@@ -83,9 +84,9 @@ class _PantallaCalendarioState extends State<PantallaCalendario> {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_mayus(meses[mes.month - 1]), style: titulo),
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_mayus(meses[mes.month - 1]), maxLines: 1, style: titulo)),
               const SizedBox(height: 2),
-              Text('${mes.year} · Calendario JB', style: p.texto(13.5, color: p.suave)),
+              Text('${mes.year} · Calendario JB', maxLines: 1, overflow: TextOverflow.ellipsis, style: p.texto(13, color: p.suave)),
             ]),
           ),
           pildora('Hoy', onTap: () {
@@ -96,7 +97,7 @@ class _PantallaCalendarioState extends State<PantallaCalendario> {
             });
           }),
           const SizedBox(width: 8),
-          pildora('Evento', icono: Icons.add_rounded, lleno: true, onTap: () {
+          pildora(MediaQuery.sizeOf(context).width < 380 ? '' : 'Evento', icono: Icons.add_rounded, lleno: true, onTap: () {
             if (lj.jb.instalada(serieJb)) {
               abrirEnSerie(lj.sistema, _elegido == null ? 'nuevo' : 'dia:${isoDe(_elegido!)}');
             } else {

@@ -42,45 +42,56 @@ class PantallaPanel extends StatelessWidget {
     final sub = p.arcano
         ? TextStyle(fontFamily: 'Cormorant', fontStyle: FontStyle.italic, fontWeight: FontWeight.w500, fontSize: 18, color: p.suave)
         : p.texto(14, color: p.suave);
-    Widget tab(String clave, String texto) => GestureDetector(
+    // Las pestañas, como dos píldoras grandes y fáciles de tocar (antes eran texto chico en la
+    // misma línea del saludo y en pantallas angostas se partían).
+    Widget tab(String clave, String texto) {
+      final activa = pestana == clave;
+      return Expanded(
+        child: GestureDetector(
           onTap: () {
             HapticFeedback.selectionClick();
             lj.ajustes.pestanaPanel = clave;
           },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
-            child: Text(texto, style: sub.copyWith(color: pestana == clave ? p.acento : p.suave, fontWeight: pestana == clave ? FontWeight.w700 : null)),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: activa ? p.acento : p.card.withValues(alpha: .86),
+              borderRadius: BorderRadius.circular(p.arcano ? 10 : 999),
+              border: Border.all(color: activa ? p.acento : p.borde),
+            ),
+            child: Text(texto, style: p.texto(14, peso: FontWeight.w700, color: activa ? p.sobreAcento : p.suave)),
           ),
+        ),
+      );
+    }
+
+    Widget boton(IconData i, String nombre, VoidCallback onTap) => Material(
+          color: p.card.withValues(alpha: .86),
+          shape: CircleBorder(side: BorderSide(color: p.borde)),
+          child: IconButton(onPressed: onTap, tooltip: nombre, icon: Icon(i, color: p.fuerte, size: 21)),
         );
     final cabecera = Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 0, 14),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(p.circuito ? 'Panel JB' : 'PANEL JB',
-                style: p.circuito
-                    ? p.texto(30, peso: FontWeight.w700).copyWith(letterSpacing: -.6)
-                    : TextStyle(fontFamily: 'Cinzel', fontWeight: FontWeight.w600, fontSize: 26, letterSpacing: 3, color: p.fuerte)),
-            Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-              if (pestana == 'hoy') Text('${_saludo(ahora.hour)} · ${diaDe(ahora)} ${ahora.day} · ', style: sub),
-              tab('hoy', 'Hoy'),
-              Text(' · ', style: sub),
-              tab('paravos', 'Para vos'),
-              if (pestana == 'paravos') Text(' · sin publicidad, solo tus apps', style: sub),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(p.circuito ? 'Panel JB' : 'PANEL JB',
+                  maxLines: 1,
+                  style: p.circuito
+                      ? p.texto(28, peso: FontWeight.w700).copyWith(letterSpacing: -.6)
+                      : TextStyle(fontFamily: 'Cinzel', fontWeight: FontWeight.w600, fontSize: 24, letterSpacing: 3, color: p.fuerte)),
+              Text(pestana == 'hoy' ? '${_saludo(ahora.hour)} · ${diaDe(ahora)} ${ahora.day}' : 'Sin publicidad, solo tus apps', maxLines: 1, overflow: TextOverflow.ellipsis, style: sub),
             ]),
-          ]),
-        ),
-        Material(
-          color: p.card,
-          shape: CircleBorder(side: BorderSide(color: p.borde)),
-          child: IconButton(onPressed: abrirCajon, tooltip: 'Buscar una app', icon: Icon(Icons.search_rounded, color: p.fuerte)),
-        ),
-        const SizedBox(width: 8),
-        Material(
-          color: p.card,
-          shape: CircleBorder(side: BorderSide(color: p.borde)),
-          child: IconButton(onPressed: abrirAjustes, tooltip: 'Ajustes del launcher', icon: Icon(Icons.tune_rounded, color: p.fuerte)),
-        ),
+          ),
+          boton(Icons.search_rounded, 'Buscar una app', abrirCajon),
+          const SizedBox(width: 8),
+          boton(Icons.tune_rounded, 'Ajustes del launcher', abrirAjustes),
+        ]),
+        const SizedBox(height: 14),
+        Row(children: [tab('hoy', 'Hoy'), const SizedBox(width: 10), tab('paravos', 'Para vos')]),
       ]),
     );
     return ListView(

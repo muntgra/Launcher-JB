@@ -136,7 +136,7 @@ class PintorFondo extends CustomPainter {
   final bool sinCirculo, atenuar;
 
   /// El círculo va un poco más abajo que el centro (debajo del reloj, el clima y la alarma).
-  static const centroY = 545.0;
+  static const centroY = 578.0;
 
   @override
   void paint(Canvas c, Size s) {

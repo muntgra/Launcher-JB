@@ -12,8 +12,8 @@ import 'comunes.dart';
 
 /// La ruta del cajón: sube desde abajo, transparente (se ve el launcher detrás, desenfocado).
 Route<void> rutaCajon(Lj lj, VoidCallback abrirAjustes) => PageRouteBuilder<void>(
-      opaque: false,
-      barrierColor: Colors.transparent,
+      // Opaca: mientras el cajón está abierto, lo de atrás no se sigue dibujando (más fluido).
+      opaque: true,
       transitionDuration: const Duration(milliseconds: 280),
       reverseTransitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (c, a, b) => lj.con(child: Cajon(abrirAjustes: abrirAjustes)),
@@ -60,7 +60,7 @@ class _CajonState extends State<Cajon> {
           type: MaterialType.transparency,
           // RENDIMIENTO: fondo casi opaco en vez de desenfocar toda la pantalla (eso trababa).
           child: Container(
-              color: p.bg.withValues(alpha: .95),
+              color: p.bg,
               padding: EdgeInsets.only(top: m.viewPadding.top + 10),
               child: Column(children: [
                 // Arriba: tirar hacia abajo de acá también cierra.
