@@ -15,7 +15,8 @@
 integradas de fábrica**: Trabajo, Gastos, Presupuestos, Calendario, Música y Reseñas. Le da al
 celular **una estética completa y cambiable**: estilos Circuito, Arcano y Rúnico, cada uno en claro
 y oscuro. Tiene un inicio **minimalista** con reloj grande y clima, el **Calendario JB entero** a la
-derecha y un **Panel** de avisos de las apps a la izquierda. **La prioridad es la estética.**
+derecha y un **Panel** con todas las apps JB y sus avisos a la izquierda. El inicio viene **libre**:
+reloj y dock, nada más. Todo se prende o se apaga en Ajustes. **La prioridad es la estética.**
 
 ## 2. Lo que pidió Javier (sus palabras, resumidas)
 
@@ -66,6 +67,24 @@ derecha y un **Panel** de avisos de las apps a la izquierda. **La prioridad es l
   
   Tiene una segunda pantalla, solo con el widget del calendario.
 
+### 23/12/2026 (más tarde) — inicio libre y reloj
+- **Reloj:** que usa el digital no quiere decir que no quiera el otro. Le gustó el **de agujas de
+  Arcano**, pero había efectos que tapaban los números: auditarlo y ofrecerlo como opción. En el
+  digital, opción **12 / 24 horas**.
+- **El inicio, libre.** «Déjala libre, punto»:
+  - **sacar la fila de apps JB del inicio**: si quiere alguna, la pone él a mano;
+  - **la barra de Google no tiene que venir activada**: la usa, está bien que exista, pero que no
+    interfiera con ajustes de Android o de Xiaomi;
+  - **el dock**, con su orden, **sin el rectángulo detrás** («no me gusta nada») y sin apps
+    bloqueadas.
+- **Panel JB (izquierda):** que ahí estén **todas las apps JB de fácil acceso**. Si quiere una en el
+  inicio, la pone él.
+- **Todo desactivable desde Ajustes**, como el tema y no como widgets: el dock, la barra de
+  búsqueda y hasta el reloj. Panel (izquierda), inicio con reloj y Calendario (derecha) vienen por
+  defecto, pero se pueden apagar. El Calendario se puede cambiar por **una página con el widget**
+  del calendario, y se pueden agregar páginas.
+- La página de GitHub tiene que alcanzar para entender todo **sin otro contexto**.
+
 ## 3. Decisiones tomadas
 
 | Tema | Decisión |
@@ -76,11 +95,12 @@ derecha y un **Panel** de avisos de las apps a la izquierda. **La prioridad es l
 | Tecnología | Flutter (como las demás apps JB). Solo Android. Compila GitHub Actions; se publica el APK en Releases. |
 | Plataformas | **Cualquier Android**, sin depender de una marca. Celular actual: Xiaomi Redmi 14C (HyperOS 3, Android 16). |
 | Pantallas | Panel JB (izquierda) · **Inicio** (centro, la primera) · Calendario JB completo (derecha). Cajón de apps deslizando hacia arriba. |
-| Inicio | **Minimalista.** Reloj grande centrado con clima, alarma y evento; aire en el medio; **una fila JB** (Trabajo, Gastos, Presupuestos, Calendario, Reseñas); dock; barra de búsqueda abajo de todo. |
-| Dock | **WhatsApp · Música JB · Play Store · navegador · Mercado Pago** (orden de Javier, editable). |
-| Barra de búsqueda | Abajo de todo, debajo del dock: Google con dictado y Lens. Puede ser el widget real de Google alojado o una barra propia con el estilo. |
-| Reloj | Centrado y grande por defecto. Debajo, a elección: clima (CABA, °C), próxima alarma, próximo evento, segundos. Formatos: centrado, a la izquierda o el del estilo. |
-| Panel | Dos pestañas: **Hoy** (accesos rápidos, música, agenda, lo último que tocaste, para revisar) y **Para vos** (avisos y sugerencias de las apps JB, sin publicidad). |
+| Inicio | **Libre.** Por defecto solo el reloj (con clima, alarma y evento) y el dock. **Ninguna app puesta**: se ponen a mano desde el Panel JB o el cajón. |
+| Dock | **WhatsApp · Música JB · Play Store · navegador · Mercado Pago** (orden de Javier). Íconos flotando, **sin rectángulo detrás**. Editable y apagable; nada bloqueado. |
+| Barra de búsqueda | **Opcional, apagada por defecto.** Si se prende, va abajo de todo (Google con dictado y Lens): el widget real de Google alojado o una barra propia con el estilo. No cambia ningún ajuste de Android, Google ni Xiaomi. |
+| Reloj | **Digital** (24 h por defecto, o 12 h con «a. m./p. m.») o **de agujas** con la esfera del estilo, o **apagado**. Debajo, a elección: clima (CABA, °C), próxima alarma, próximo evento. En el de agujas, los números van sobre un disco liso propio y, con agujas, el círculo del fondo no se dibuja (el reloj es el círculo). |
+| Panel | Dos pestañas: **Hoy** (**todas las apps JB** a mano, música, agenda, lo último que tocaste) y **Para vos** (avisos y sugerencias de las apps JB, sin publicidad). Mantener apretada una app → poner en el inicio / atajos. |
+| Ajustes → Inicio y pantallas | Panel JB on/off · Calendario: completo / widget en una página / apagado · agregar páginas · reloj · dock · barra de búsqueda · apps en el inicio. Son partes del launcher, no widgets. |
 | Estilos | **Circuito** (cibernético), **Arcano** (círculos mágicos, grimorio), **Rúnico** (runas nórdicas, aurora). Cada uno en claro y oscuro. |
 | Qué cambia un estilo | Fondo animado, paleta, tipografías, marco de íconos de otras apps, tinte de íconos JB y reloj. |
 | Arcano | Oscuro: **círculo mayor** centrado. Claro: **círculo alquímico**. Variantes: alquímico en oscuro y **dos círculos** (la primera versión). La estrella cambia al deslizar (★5 Panel, ★7 Inicio, ★8 Calendario). |
@@ -88,7 +108,7 @@ derecha y un **Panel** de avisos de las apps a la izquierda. **La prioridad es l
 | Tema | Claro · Oscuro · Automático (por horario propio, o siguiendo el modo oscuro programado de Android). Independiente del estilo. |
 | Fondo | Animado del estilo, fijo del estilo, foto propia (con velo del tema) o **fondo del sistema** (Wallpaper Engine o cualquier fondo animado de Android). |
 | Bloqueo | **No se reemplaza** (Android no lo permite y los bloqueos falsos son inseguros). Solo se tematiza: el fondo cambia con estilo y tema. |
-| Espacio de abajo | Se arma de abajo hacia arriba según lo que reserva el sistema (gestos o tres botones): navegación → búsqueda → dock → puntitos → fila JB. Nada se pisa. |
+| Espacio de abajo | Se arma de abajo hacia arriba según lo que reserva el sistema (gestos o tres botones): navegación → búsqueda (si está) → dock (si está) → puntitos → apps puestas a mano. Nada se pisa. |
 | Íconos de otras apps | Sus íconos reales o con el marco del estilo (a elección). En las maquetas, glifos genéricos: nunca logos de marcas ajenas. |
 | Batería | Animación pausada cuando no se ve, con ahorro de batería o con una app encima. Movimiento regulable: Quieto · Suave · Vivo. |
 
@@ -155,14 +175,14 @@ Ninguna está decidida; quedan anotadas por si Javier quiere sumar:
 
 ## 5. Pantallas y funciones
 
-- **Inicio:**
-  - Reloj grande centrado: día, hora y fecha. Debajo, el **clima** (27° · Parcialmente nublado ·
-    CABA · máx./mín.), la **próxima alarma** y el **próximo evento**.
-  - Aire en el medio, con el fondo del estilo.
-  - **Fila JB:** Trabajo (con el globito «Para revisar»), Gastos, Presupuestos, Calendario, Reseñas.
+- **Inicio (por defecto):**
+  - Reloj grande centrado (digital o de agujas): día, hora y fecha. Debajo, el **clima** (27° ·
+    Parcialmente nublado · CABA · máx./mín.), la **próxima alarma** y el **próximo evento**.
+  - Todo el resto libre, con el fondo del estilo.
   - Puntitos de página.
-  - **Dock:** WhatsApp, Música JB, Play Store, navegador, Mercado Pago.
-  - **Barra de búsqueda** (Buscar · micrófono · Lens).
+  - **Dock** sin rectángulo: WhatsApp, Música JB, Play Store, navegador, Mercado Pago.
+- **Opcionales del inicio:** la **barra de búsqueda** (Buscar · micrófono · Lens) y **apps puestas a
+  mano** (en filas, arriba del dock).
 - **Calendario (derecha):** la versión mejorada del widget, en pantalla completa, con todo el
   Calendario JB integrado:
   - el mes con puntos por tipo (trabajos, cumpleaños, recordatorios, feriados) y hoy marcado;
@@ -170,11 +190,12 @@ Ninguna está decidida; quedan anotadas por si Javier quiere sumar:
   - los botones *Hoy* y *+ Evento*.
 - **Panel JB (izquierda):**
   - **Hoy:**
-    - accesos rápidos (Nueva jornada, Anotar gasto, Nuevo presupuesto, Nuevo evento);
+    - **tus apps JB, todas** (Trabajo, Gastos, Presupuestos, Calendario, Música, Reseñas); al
+      mantenerlas apretadas aparecen sus atajos (Nueva jornada, Anotar gasto…) y *Poner en el
+      inicio*;
     - reproductor de Música JB;
     - agenda del día;
-    - «Lo último que tocaste»;
-    - «Para revisar».
+    - «Lo último que tocaste».
   - **Para vos:** tarjetas de aviso con acción, por ejemplo:
     - trabajos de mañana → ver materiales;
     - presupuesto sin respuesta → hacer seguimiento;
@@ -237,8 +258,9 @@ Ninguna está decidida; quedan anotadas por si Javier quiere sumar:
   `MAIN/LAUNCHER`; abrirlas por su intent de lanzamiento. Escuchar instalaciones y
   desinstalaciones.
 - **Espacio de abajo:** usar los *insets* del sistema (`MediaQuery.viewPadding` /
-  `WindowInsets`) para la barra de navegación, y apilar desde abajo: navegación → barra de
-  búsqueda (≈50 dp + margen) → dock (≈78 dp) → puntitos → fila JB. Probar con gestos, con tres
+  `WindowInsets`) para la barra de navegación, y apilar desde abajo solo lo que esté prendido:
+  navegación → barra de búsqueda (≈50 dp + margen, si está) → dock (≈58 dp, sin fondo) → puntitos →
+  apps puestas a mano. Probar con gestos, con tres
   botones, en pantallas cortas y largas, y con letra grande del sistema.
 - **Barra de Google:** dos opciones.
   1. Alojar el widget real con `AppWidgetHost` / `AppWidgetManager`: el usuario lo autoriza una
@@ -272,8 +294,8 @@ Ninguna está decidida; quedan anotadas por si Javier quiere sumar:
 - [ ] Que Javier revise las maquetas nuevas (inicio minimalista, Arcano con un círculo, runas con
       sentido, reloj y clima, Panel «Para vos»).
 - [ ] Decidir la arquitectura: repositorio nuevo que incorpora todo, o modo launcher dentro de Serie JB (ver 7).
-- [ ] ¿Qué apps van en la fila JB del inicio por defecto? (Hoy: Trabajo, Gastos, Presupuestos, Calendario, Reseñas.)
-- [ ] Barra de Google: ¿widget real o barra propia con el estilo? (Se pueden ofrecer las dos.)
+- [ ] Barra de Google (opcional, apagada por defecto): ¿widget real o barra propia con el estilo? (Se pueden ofrecer las dos.)
+- [ ] ¿Cómo se ponen apps en el inicio a mano? (Propuesta: mantener apretada en el Panel o el cajón → *Poner en el inicio*, y arrastrar para ordenar.)
 - [ ] ¿El estilo cambia también por horario? (Por ejemplo, Rúnico de noche y Circuito de día.)
 - [ ] ¿Más estilos o variantes de Arcano? (Ver ideas.)
 - [ ] ¿Modo Obra sí o no? ¿Con qué horario?
@@ -296,11 +318,13 @@ Ninguna está decidida; quedan anotadas por si Javier quiere sumar:
 | `capas.png` | Cómo se apilan fondo (propio o Wallpaper Engine), launcher y sistema. |
 | `estilo-y-fondo.png` | Ajustes de estilo y de fondo; ajustes de tema. |
 | `claro-oscuro.png` / `claro-oscuro-panel.png` | El tema claro y el oscuro. |
-| `iconos-estilos.png` / `relojes.png` | Íconos y relojes de cada estilo. |
+| `iconos-estilos.png` / `relojes.png` | Íconos de cada estilo; relojes digital (24/12 h) y de agujas en cada estilo. |
 | `cajon.png` | Cajón de apps y ajustes del tema. |
 | `ideas.png` | Buscar en todo y Modo Obra. |
 | `bloqueo.png` | Fondo de bloqueo de día y de noche. |
-| `android.png` | El mismo inicio con gestos y con tres botones: el espacio de abajo no se rompe. |
+| `android.png` | Peor caso (búsqueda y una fila de apps prendidas) con gestos y con tres botones: el espacio de abajo no se rompe. |
+| `inicio-libre.png` | Inicio por defecto, con reloj de agujas, en 12 h y con todo apagado. |
+| `ajustes-inicio.png` | Ajustes → Inicio y pantallas, y el Panel JB con todas las apps JB. |
 
 Todas salen de `docs/maquetas/maquetas.py`, con datos inventados (fecha de las maquetas:
 miércoles 23 de diciembre, 9:40).
@@ -323,3 +347,10 @@ miércoles 23 de diciembre, 9:40).
   - Arcano con un solo círculo grande, círculo alquímico en claro, variantes y la estrella que
     cambia al deslizar.
   - Rúnico con palabras protogermánicas reales: «día · sol» y «noche · luna».
+- **23/12/2026 (más tarde):** el inicio libre.
+  - Por defecto, solo reloj y dock (sin rectángulo); se sacó la fila de apps JB.
+  - La barra de Google es opcional y viene apagada (no toca ajustes del sistema).
+  - Todas las apps JB pasan al Panel JB.
+  - *Ajustes → Inicio y pantallas* para prender o apagar cada parte: Panel, Calendario (completo /
+    widget / apagado), páginas extra, reloj, dock, búsqueda.
+  - Reloj digital 24/12 h y de agujas en cada estilo, con los números auditados para que nada los tape.
