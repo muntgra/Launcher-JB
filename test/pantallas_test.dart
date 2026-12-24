@@ -31,7 +31,9 @@ void main() {
     expect(find.text('Cambio de tablero seccional'), findsOneWidget);
     expect(find.text('Jornada del 22/12 · Trabajos Propios'), findsOneWidget);
     expect(find.text('12 min'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('Jornada del 22/12 · Trabajos Propios'), 200, scrollable: _lista());
+    // (hasta arriba de todo, así no queda debajo de los puntitos de abajo)
+    await t.drag(_lista(), const Offset(0, -900));
+    await t.pumpAndSettle();
     await t.tap(find.text('Jornada del 22/12 · Trabajos Propios'));
     await t.pump();
     expect(s.abiertasCon.last.$1, 'com.boccanera.seriejb.Trabajo');
